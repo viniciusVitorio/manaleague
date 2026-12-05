@@ -58,6 +58,7 @@ html, body.life-body { margin: 0; height: 100%; background: #09090b; color: #faf
 .life-tray h3 { margin: 0 2.5em .4em 0; font-size: clamp(14px, 6cqmin, 22px); }
 .life-tray-close { position: absolute; top: 3cqmin; right: 3cqmin; width: 2.4em; height: 2.4em; border: 0; border-radius: 50%; background: #27272a; color: #fff; font-size: 16px; cursor: pointer; }
 .life-tray-row { display: grid; grid-template-columns: 1fr auto 2.4em auto; align-items: center; gap: 10px; font-size: clamp(13px, 5cqmin, 18px); }
+.life-tray-note { grid-column: 1 / -1; margin-top: -4px; opacity: .7; font-size: .8em; }
 .life-tray-row b { text-align: center; font-size: 1.3em; font-variant-numeric: tabular-nums; }
 .life-mini { width: 2.6em; height: 2.6em; border: 0; border-radius: 12px; background: #3f3f46; color: #fff; font: 700 18px/1 var(--ff); cursor: pointer; }
 .life-mini:active { background: #52525b; }

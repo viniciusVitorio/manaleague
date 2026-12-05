@@ -165,7 +165,7 @@
             ui.nm.textContent = name(i);
             ui.minus.setAttribute('aria-label', 'Tirar vida de ' + name(i));
             ui.plus.setAttribute('aria-label', 'Dar vida para ' + name(i));
-            ui.poison.setAttribute('aria-label', 'Veneno e dano de comandante de ' + name(i));
+            ui.poison.setAttribute('aria-label', 'Veneno, dano e imposto de comandante de ' + name(i));
         });
     }
     paintSeats();
@@ -232,6 +232,7 @@
             const cmdMax = Math.max(0, ...Object.values(p.cmd));
             const bits = ['☠ ' + p.poison];
             if (cfg.commanderDamage) bits.push('⚔ ' + cmdMax);
+            if (cfg.commanderDamage && p.tax) bits.push('👑 +' + (2 * p.tax));
             ui.poison.textContent = bits.join('   ');
             const place = placeOf(i);
             ui.outBadge.textContent = p.out ? 'Eliminado · ' + place + 'º' : (place === 1 ? '🏆 Vencedor · 1º' : (champion === i ? '🏆 Vencedor' : ''));
@@ -686,7 +687,7 @@
         close.addEventListener('click', () => { tray.hidden = true; tray.refresh = null; });
         tray.append(close, el('h3', '', 'Contadores de ' + name(i)));
         const values = [];
-        const row = (label, get, op, limit) => {
+        const row = (label, get, op, limit, note) => {
             const line = el('div', 'life-tray-row');
             const val = el('b', '', get());
             const minus = button('life-mini', '−', label + ' menos');
@@ -698,12 +699,16 @@
             };
             minus.addEventListener('click', () => upd(-1));
             plus.addEventListener('click', () => upd(1));
-            line.append(el('span', '', label + ' (' + limit + ')'), minus, val, plus);
+            line.append(el('span', '', label + (limit ? ' (' + limit + ')' : '')), minus, val, plus);
+            if (note) { const n = el('small', 'life-tray-note', note()); line.append(n); values.push(() => { n.textContent = note(); }); }
             tray.append(line);
             values.push(() => { val.textContent = String(get()); });
         };
         row('☠ Veneno', () => state.players[i].poison, (d) => ({ type: 'poison', seat: i, d }), cfg.poisonLimit);
         if (cfg.commanderDamage) {
+            // Imposto: cada conjuracao vinda da zona de comando custa {2} a mais na proxima.
+            row('👑 Conjurações', () => state.players[i].tax || 0, (d) => ({ type: 'tax', seat: i, d }), null,
+                () => 'Próxima conjuração: +' + (2 * (state.players[i].tax || 0)) + ' de mana');
             cfg.players.forEach((_, from) => {
                 if (from === i) return;
                 row('⚔ de ' + name(from), () => state.players[i].cmd[from] || 0, (d) => ({ type: 'cmd', seat: i, from, d }), cfg.commanderLimit);
