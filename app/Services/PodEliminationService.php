@@ -15,37 +15,44 @@ use LogicException;
 /** Multiplayer elimination only. Legacy Commander pods keep their original rules. */
 class PodEliminationService
 {
-    /** @return list<list<int>> Pod sizes per round; no byes or arbitrary cuts. */
-    public function plan(int $players, int $qualifiers): array
+    /**
+     * @return list<list<int>> Pod sizes per round; no byes or arbitrary cuts.
+     * Tables hold 3 up to $maxSize players (default 4; 5 and 6 for larger Commander tables), split as evenly as possible.
+     */
+    public function plan(int $players, int $qualifiers, int $maxSize = Tournament::POD_SIZE_DEFAULT): array
     {
         if ($players < 3 || $players > 128 || ! in_array($qualifiers, [1, 2], true)) {
             throw new LogicException('Use 3 a 128 participantes e 1 ou 2 classificados por mesa.');
         }
-        if ($players <= 4) {
+        if ($maxSize < Tournament::POD_SIZE_MIN || $maxSize > Tournament::POD_SIZE_MAX) {
+            throw new LogicException('Use mesas de '.Tournament::POD_SIZE_MIN.' a '.Tournament::POD_SIZE_MAX.' jogadores.');
+        }
+        if ($players <= $maxSize) {
             return [[$players]];
         }
         // Prefer fewer, larger pods, but backtrack when the next round is impossible.
-        for ($pods = (int) ceil($players / 4); $pods <= intdiv($players, 3); $pods++) {
+        for ($pods = (int) ceil($players / $maxSize); $pods <= intdiv($players, 3); $pods++) {
             $next = $pods * $qualifiers;
             if ($next >= $players) {
                 continue;
             }
             try {
-                $rest = $this->plan($next, $qualifiers);
-                $fours = $players - 3 * $pods;
+                $rest = $this->plan($next, $qualifiers, $maxSize);
+                $base = intdiv($players, $pods);
+                $larger = $players % $pods;
 
-                return [array_merge(array_fill(0, $fours, 4), array_fill(0, $pods - $fours, 3)), ...$rest];
+                return [array_merge(array_fill(0, $larger, $base + 1), array_fill(0, $pods - $larger, $base)), ...$rest];
             } catch (LogicException) {
-                // Try another exact 3/4-seat partition.
+                // Try another exact partition.
             }
         }
-        throw new LogicException('Quantidade incompatível: não há progressão com mesas de 3–4 até uma final de 3–4. Ajuste os inscritos ou classificados por mesa.');
+        throw new LogicException("Quantidade incompatível: não há progressão com mesas de 3–{$maxSize} até uma final de 3–{$maxSize}. Ajuste os inscritos, os classificados ou o tamanho das mesas.");
     }
 
-    public function validateConfiguration(int $players, int $qualifiers, bool $consolation): array
+    public function validateConfiguration(int $players, int $qualifiers, bool $consolation, int $maxSize = Tournament::POD_SIZE_DEFAULT): array
     {
-        $plan = $this->plan($players, $qualifiers);
-        if ($consolation && ($players !== 8 || $qualifiers !== 2)) {
+        $plan = $this->plan($players, $qualifiers, $maxSize);
+        if ($consolation && ($players !== 8 || $qualifiers !== 2 || $plan[0] !== [4, 4])) {
             throw new LogicException('A consolação está disponível somente com 8 jogadores e 2 classificados por mesa.');
         }
 
@@ -63,7 +70,7 @@ class PodEliminationService
                 throw new LogicException('Este '.$t->kindNoun().' já foi iniciado.');
             }
             $players = $t->players()->lockForUpdate()->get();
-            $plan = $this->validateConfiguration($players->count(), $t->pod_qualifiers, $t->pod_consolation);
+            $plan = $this->validateConfiguration($players->count(), $t->pod_qualifiers, $t->pod_consolation, (int) $t->pod_size);
             if ($t->max_players && $players->count() > $t->max_players) {
                 throw new LogicException('O total de inscritos excede o limite.');
             }
@@ -190,7 +197,7 @@ class PodEliminationService
                     }
                 }
             }
-            $sizes = $this->plan(count($next), $t->pod_qualifiers)[0];
+            $sizes = $this->plan(count($next), $t->pod_qualifiers, (int) $t->pod_size)[0];
             $this->generate($t, $next, $round + 1, $sizes);
             if ($t->pod_consolation) {
                 $this->generate($t, $eliminated, $round + 1, [4], 'consolation');

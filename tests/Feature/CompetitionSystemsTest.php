@@ -88,6 +88,48 @@ class CompetitionSystemsTest extends TestCase
         $this->get(route('tournaments.show',$t))->assertOk()->assertSee('Pods Commander');
     }
 
+    public function test_commander_pods_seat_up_to_six_players_per_table(): void
+    {
+        $t = $this->arena('commander_pods', 12, ['round_limit' => 1, 'pod_size' => 6]);
+        $this->actingAs($t->user)->post(route('tournaments.start', $t))->assertRedirect()->assertSessionHasNoErrors();
+        $pods = $t->matches()->where('round', 1)->get();
+        $this->assertCount(2, $pods);
+        foreach ($pods as $m) {
+            $this->assertCount(6, $m->pod_player_ids);
+            $this->put(route('matches.update', [$t, $m]), ['placements' => array_combine($m->pod_player_ids, range(1, 6))])->assertRedirect()->assertSessionHasNoErrors();
+        }
+        $ranking = app(StandingsService::class)->for($t);
+        $this->assertSame(5, $ranking->first()['points']);
+        $this->post(route('tournaments.advance', $t), ['round' => 1])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('finished', $t->fresh()->status);
+    }
+
+    public function test_commander_pods_split_odd_fields_into_balanced_tables_up_to_the_pod_size(): void
+    {
+        foreach ([[6, 6, [6]], [7, 6, [4, 3]], [11, 6, [6, 5]], [13, 5, [5, 4, 4]], [9, 4, [3, 3, 3]]] as [$players, $size, $expected]) {
+            $t = $this->arena('commander_pods', $players, ['round_limit' => 1, 'pod_size' => $size]);
+            $this->actingAs($t->user)->post(route('tournaments.start', $t))->assertRedirect()->assertSessionHasNoErrors();
+            $sizes = $t->matches()->get()->map(fn ($m) => count($m->pod_player_ids))->sortDesc()->values()->all();
+            $this->assertSame($expected, $sizes, "$players jogadores, mesas de até $size");
+        }
+    }
+
+    public function test_pod_size_defaults_to_four_and_accepts_three_to_six(): void
+    {
+        $org = User::factory()->create();
+        $base = ['name' => 'Pods', 'format' => 'Commander', 'system' => 'commander_pods', 'tournament_date' => '2026-12-12'];
+        $this->actingAs($org)->post(route('tournaments.store'), $base)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(4, Tournament::latest('id')->first()->pod_size);
+        $this->actingAs($org)->post(route('tournaments.store'), $base + ['pod_size' => 6])->assertRedirect()->assertSessionHasNoErrors();
+        $created = Tournament::latest('id')->first();
+        $this->assertSame(6, $created->pod_size);
+        $this->actingAs($org)->post(route('tournaments.store'), $base + ['pod_size' => 7])->assertSessionHasErrors('pod_size');
+        $this->actingAs($org)->post(route('tournaments.store'), $base + ['pod_size' => 2])->assertSessionHasErrors('pod_size');
+        $this->actingAs($org)->get(route('tournaments.edit', $created))->assertOk()->assertSee('name="pod_size"', false);
+        $this->actingAs($org)->put(route('tournaments.update', $created), $base + ['pod_size' => 5])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(5, $created->fresh()->pod_size);
+    }
+
     public function test_canonical_result_accepts_swiss_draws_and_validates_scores(): void
     {
         $t = $this->arena('swiss');

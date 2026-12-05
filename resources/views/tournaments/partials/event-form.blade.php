@@ -48,6 +48,10 @@
         <label>Rodadas <small>Deixe vazio para calcular pelo número de jogadores (8 jogadores, 3 rodadas).</small><input type="number" name="round_limit" min="1" max="20" value="{{ old('round_limit', $event?->round_limit ?? '') }}" placeholder="Automático"></label>
     </div>
 
+    <div class="event-sub" data-pod-size-setting @unless(in_array($system, ['commander_pods', 'pod_elimination'], true)) hidden @endunless>
+        <label>Jogadores por mesa <small>As mesas são divididas por igual sem passar desse limite (ex.: 7 inscritos com mesas de até 6 = 4+3).</small><select name="pod_size">@foreach(range(\App\Models\Tournament::POD_SIZE_MIN, \App\Models\Tournament::POD_SIZE_MAX) as $size)<option value="{{ $size }}" @selected((int) old('pod_size', $event?->pod_size ?? \App\Models\Tournament::POD_SIZE_DEFAULT) === $size)>Até {{ $size }}</option>@endforeach</select></label>
+    </div>
+
     <div class="event-sub" data-pod-elimination-settings @unless($pod) hidden @endunless>
         <p class="event-sub-title">Eliminação por Pods</p>
         <div class="event-form-grid">
@@ -56,7 +60,7 @@
         </div>
         <input type="hidden" name="pod_random_draw" value="0"><label class="check-label"><input type="checkbox" name="pod_random_draw" value="1" @checked(old('pod_random_draw', $event?->pod_random_draw ?? true))> Sortear as mesas a cada fase</label>
         <input type="hidden" name="pod_consolation" value="0"><label class="check-label"><input type="checkbox" name="pod_consolation" value="1" @checked(old('pod_consolation', $event?->pod_consolation ?? false))> Mesa de consolação para 5º a 8º (só com 8 jogadores e 2 classificados)</label>
-        <p class="event-sub-hint">Com 8 jogadores: duas mesas de 4, os 2 melhores de cada uma vão para a mesa final. Só valem divisões exatas em mesas de 3 ou 4, sem BYE; todos precisam fazer check-in.</p>
+        <p class="event-sub-hint">Com 8 jogadores: duas mesas de 4, os 2 melhores de cada uma vão para a mesa final. Só valem divisões exatas em mesas de 3 até o limite de jogadores por mesa, sem BYE; todos precisam fazer check-in.</p>
     </div>
 
     <label class="ui-option ui-option-box event-ranked"><span class="ui-option-text"><span class="ui-option-title">Evento ranqueado</span><span class="ui-option-desc">Partidas 1v1 valem ELO/PDL. Mesas de Commander não pontuam.</span></span><input type="checkbox" class="ui-switch" role="switch" name="ranked" value="1" @checked(old('ranked', $event?->ranked ?? false)) @disabled($pod)></label>

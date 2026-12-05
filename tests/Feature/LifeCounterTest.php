@@ -128,6 +128,31 @@ class LifeCounterTest extends TestCase
         $this->assertEquals($placements, $m->fresh()->pod_scores);
     }
 
+    public function test_commander_pod_counter_seats_six_players_on_a_shared_table(): void
+    {
+        $owner = User::factory()->create();
+        $users = User::factory()->count(6)->create();
+        $t = $owner->tournaments()->create(['name' => 'Six Pod', 'format' => 'Commander', 'system' => 'commander_pods', 'pod_size' => 6, 'tournament_date' => '2026-12-12', 'status' => 'league',
+            'public_token' => Str::random(40), 'public_slug' => 'six-pod', 'invite_token' => Str::random(40)]);
+        $ids = $users->map(fn ($u, $k) => $t->players()->create(['name' => 'Seat '.($k + 1), 'player_profile_id' => $u->ensurePlayerProfile()->id])->id)->all();
+        $m = $t->matches()->create(['round' => 1, 'stage' => 'league', 'bracket' => 'pod', 'status' => 'pending', 'player_one_id' => $ids[0], 'player_two_id' => $ids[1], 'pod_player_ids' => $ids]);
+
+        $cfg = $this->config($this->actingAs($users[5])->get(route('life.tournament', [$t, $m])));
+        $this->assertCount(6, $cfg['players']);
+        $this->assertSame(5, $cfg['meIndex']);
+        $this->assertSame(6, \App\Models\LifeTable::findOrFail($cfg['sync']['table'])->seats);
+
+        $ops = [['id' => (string) Str::uuid(), 'type' => 'cmd', 'seat' => 0, 'from' => 5, 'd' => 7], ['id' => (string) Str::uuid(), 'type' => 'life', 'seat' => 5, 'd' => -3]];
+        $this->actingAs($users[5])->postJson($cfg['sync']['opsUrl'], ['ops' => $ops, 'after' => 0])->assertOk()->assertJsonCount(2, 'ops');
+        $bad = [['id' => (string) Str::uuid(), 'type' => 'life', 'seat' => 6, 'd' => -1]];
+        $this->actingAs($users[5])->postJson($cfg['sync']['opsUrl'], ['ops' => $bad, 'after' => 0])->assertUnprocessable();
+
+        $admin = $this->config($this->actingAs($owner)->get(route('life.tournament', [$t, $m])));
+        $placements = array_combine($ids, [6, 1, 4, 2, 5, 3]);
+        $this->actingAs($owner)->putJson($admin['submit']['url'], ['placements' => $placements])->assertRedirect();
+        $this->assertEquals($placements, $m->fresh()->pod_scores);
+    }
+
     private function rankedMatch(bool $allowDraws = true, int $bestOf = 3): array
     {
         $season = RankedSeason::create(['name' => 'Temporada Teste', 'slug' => 'temporada-'.Str::random(5), 'status' => 'active', 'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth(), 'scope' => 'global', 'rules_version' => 'elo-v2']);

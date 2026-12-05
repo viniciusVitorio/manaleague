@@ -25,10 +25,10 @@ class Tournament extends Model
     public const SYSTEM_HINTS = [
         'round_robin' => 'Todos jogam contra todos. No fim, os melhores fazem a final e a disputa de 3º.',
         'swiss' => 'Rodadas contra quem tem pontuação parecida, sem revanche. Vence quem somar mais pontos.',
-        'commander_pods' => 'Mesas de 3 ou 4 a cada rodada, misturadas pela classificação. A colocação na mesa vale pontos.',
+        'commander_pods' => 'Mesas de 3 a 6 (você escolhe o limite) a cada rodada, misturadas pela classificação. A colocação na mesa vale pontos.',
         'single_elimination' => 'Chave de mata-mata: perdeu, saiu. Vai até a final.',
         'double_elimination' => 'Só sai quem perde duas vezes: quem perde a primeira cai na repescagem.',
-        'pod_elimination' => 'Mesas de 3 ou 4 em fases: os melhores de cada mesa avançam até a mesa final.',
+        'pod_elimination' => 'Mesas de 3 a 6 (você escolhe o limite) em fases: os melhores de cada mesa avançam até a mesa final.',
     ];
 
     /**
@@ -47,13 +47,20 @@ class Tournament extends Model
 
     public const RULES_CUSTOM = 'custom';
 
-    protected $attributes = ['system' => 'round_robin', 'rules' => self::RULES_STANDARD, 'allow_banned' => false];
+    protected $attributes = ['system' => 'round_robin', 'pod_size' => self::POD_SIZE_DEFAULT, 'rules' => self::RULES_STANDARD, 'allow_banned' => false];
 
-    protected $fillable = ['system', 'ranked', 'round_limit', 'name', 'format', 'tournament_date', 'max_players', 'status', 'public_token', 'public_slug', 'invite_token', 'rules', 'allow_banned', 'house_rules', 'pod_qualifiers', 'pod_random_draw', 'pod_tiebreak', 'pod_consolation'];
+    /** Mesas de Commander (Pods e Eliminação por Pods): até quantos jogadores por mesa. Padrão 4; aceita 5 e 6 (Commander em grupo). */
+    public const POD_SIZE_MIN = 3;
+
+    public const POD_SIZE_MAX = 6;
+
+    public const POD_SIZE_DEFAULT = 4;
+
+    protected $fillable = ['system', 'ranked', 'round_limit', 'pod_size', 'name', 'format', 'tournament_date', 'max_players', 'status', 'public_token', 'public_slug', 'invite_token', 'rules', 'allow_banned', 'house_rules', 'pod_qualifiers', 'pod_random_draw', 'pod_tiebreak', 'pod_consolation'];
 
     protected function casts(): array
     {
-        return ['tournament_date' => 'date', 'round_limit' => 'integer', 'ranked' => 'boolean', 'allow_banned' => 'boolean', 'round_ends_at' => 'datetime', 'round_minutes' => 'integer', 'pod_qualifiers' => 'integer', 'pod_random_draw' => 'boolean', 'pod_consolation' => 'boolean', 'finished_at' => 'datetime'];
+        return ['tournament_date' => 'date', 'round_limit' => 'integer', 'pod_size' => 'integer', 'ranked' => 'boolean', 'allow_banned' => 'boolean', 'round_ends_at' => 'datetime', 'round_minutes' => 'integer', 'pod_qualifiers' => 'integer', 'pod_random_draw' => 'boolean', 'pod_consolation' => 'boolean', 'finished_at' => 'datetime'];
     }
 
     /** O torneio encerra por caminhos diferentes (final, última rodada, chave); a data é marcada num lugar só. */

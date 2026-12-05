@@ -496,6 +496,63 @@ class PodEliminationTest extends TestCase
         }
     }
 
+    public function test_plan_accepts_tables_of_up_to_six_players(): void
+    {
+        $service = app(PodEliminationService::class);
+        $this->assertSame([[6]], $service->plan(6, 2, 6));
+        $this->assertSame([[5]], $service->plan(5, 1, 6));
+        $this->assertSame([[6, 6], [4]], $service->plan(12, 2, 6));
+        $this->assertSame([[6, 6, 6], [3]], $service->plan(18, 1, 6));
+        $this->assertSame([[6, 5], [4]], $service->plan(11, 2, 6));
+        // Mesa padrão continua de 3–4: o mesmo número de inscritos sem pod_size gera mesas menores.
+        $this->assertSame([[4, 4, 4], [3]], $service->plan(12, 1));
+        foreach ([1, 2] as $q) {
+            foreach (range(3, 128) as $n) {
+                try {
+                    $plan = $service->plan($n, $q, 6);
+                } catch (\LogicException) {
+                    continue;
+                }
+                $current = $n;
+                foreach ($plan as $sizes) {
+                    $this->assertSame($current, array_sum($sizes));
+                    foreach ($sizes as $size) {
+                        $this->assertGreaterThanOrEqual(3, $size);
+                        $this->assertLessThanOrEqual(6, $size);
+                    }
+                    $this->assertLessThanOrEqual(1, max($sizes) - min($sizes), "mesas equilibradas em {$n}/{$q}");
+                    $current = count($sizes) * $q;
+                }
+                $this->assertCount(1, $plan[array_key_last($plan)]);
+            }
+        }
+    }
+
+    public function test_six_seat_elimination_runs_over_http_from_creation_to_champion(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner)->post(route('tournaments.store'), [
+            'name' => 'Mesa Grande', 'format' => 'Commander', 'system' => 'pod_elimination', 'tournament_date' => today()->toDateString(),
+            'max_players' => 12, 'pod_size' => 6, 'pod_qualifiers' => 2, 'pod_random_draw' => 0,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $t = Tournament::latest('id')->firstOrFail();
+        $this->assertSame(6, $t->pod_size);
+        foreach (range(1, 12) as $i) {
+            $t->players()->create(['name' => 'Player '.$i])->forceFill(['checked_in_at' => now()])->save();
+        }
+        app(PairingService::class)->generateLeague($t);
+        $pods = $t->matches()->orderBy('id')->get();
+        $this->assertSame([6, 6], $pods->map(fn ($m) => count($m->pod_player_ids))->all());
+        foreach ($pods as $m) {
+            $this->recordPod($t, $m, range(1, 6))->assertSessionHasNoErrors();
+        }
+        $final = $t->matches()->where('stage', 'final')->sole();
+        $this->assertCount(4, $final->pod_player_ids);
+        $this->recordPod($t, $final)->assertSessionHasNoErrors();
+        $this->assertSame('finished', $t->fresh()->status);
+        $this->assertCount(12, app(StandingsService::class)->for($t->fresh()));
+    }
+
     public function test_phase_number_has_a_database_unique_constraint(): void
     {
         $t = $this->arena();
