@@ -32,7 +32,7 @@ class LifeTableService
 
     public const MAX_OPS_PER_TABLE = 5000;
 
-    private const TYPES = ['life', 'poison', 'cmd', 'loss', 'undo', 'reset_game', 'reset_all', 'end_early', 'roll', 'submitted'];
+    private const TYPES = ['life', 'poison', 'cmd', 'tax', 'loss', 'undo', 'reset_game', 'reset_all', 'end_early', 'roll', 'submitted'];
 
     public function __construct(private readonly RealtimeService $realtime) {}
 
@@ -152,6 +152,7 @@ class LifeTableService
         $op = match ($type) {
             'life' => ['seat' => $seat(), 'd' => $int('d', -999, 999)],
             'poison' => ['seat' => $seat(), 'd' => $int('d', -99, 99)],
+            'tax' => ['seat' => $seat(), 'd' => $int('d', -99, 99)],
             'cmd' => ['seat' => $seat(), 'from' => $int('from', 0, $seats - 1), 'd' => $int('d', -99, 99)],
             'loss' => ['seat' => $seat(), 'game' => $int('game', 1, 99)],
             'undo' => ['depth' => $int('depth', 1, 99)],
@@ -162,7 +163,7 @@ class LifeTableService
         if ($type === 'cmd') {
             $this->require($op['from'] !== $op['seat'], 'ops', 'Dano de comandante precisa vir de outro jogador.');
         }
-        if (in_array($type, ['life', 'poison', 'cmd'], true)) {
+        if (in_array($type, ['life', 'poison', 'cmd', 'tax'], true)) {
             $this->require($op['d'] !== 0, 'ops', 'Jogada sem variação.');
         }
 

@@ -233,4 +233,19 @@ require('node:test')('a mesa compartilhada alimenta o histórico de vida: toques
     assert.deepEqual([points[0].s, points[0].l, points[0].p], [0, 18, 0]);
 });
 
+// Imposto de comandante: conta as conjuracoes (+2 de custo cada), nunca fica negativo, nao mexe na vida e zera no reinicio.
+{
+    const s = LifeCore.create(pod);
+    assert.equal(s.players[0].tax, 0);
+    assert.equal(LifeCore.apply(s, { id: 't1', op: { type: 'tax', seat: 0, d: 1 } }, pod), true);
+    LifeCore.apply(s, { id: 't2', op: { type: 'tax', seat: 0, d: 1 } }, pod);
+    assert.equal(s.players[0].tax, 2);
+    assert.equal(s.players[0].life, 40);
+    LifeCore.apply(s, { id: 't3', op: { type: 'tax', seat: 1, d: -1 } }, pod);
+    assert.equal(s.players[1].tax, 0);
+    assert.equal(LifeCore.apply(s, { id: 't4', op: { type: 'tax', seat: 1, d: -1 } }, pod), false);
+    LifeCore.apply(s, { id: 'r', op: { type: 'reset_game', game: 1 } }, pod);
+    assert.equal(s.players[0].tax, 0);
+}
+
 console.log('life-core: ok');

@@ -15,7 +15,7 @@
     const clone = (v) => JSON.parse(JSON.stringify(v));
 
     function freshPlayers(cfg) {
-        return cfg.players.map(() => ({ life: cfg.startingLife, poison: 0, cmd: {}, out: false }));
+        return cfg.players.map(() => ({ life: cfg.startingLife, poison: 0, cmd: {}, tax: 0, out: false }));
     }
 
     function create(cfg) {
@@ -43,6 +43,13 @@
                 if (s.finished || !p || p.out) return false;
                 p.poison = Math.max(0, p.poison + op.d);
                 return true;
+            case 'tax': {
+                // Imposto de comandante: quantas vezes o comandante saiu da zona de comando (+2 de custo cada).
+                if (s.finished || !p || p.out) return false;
+                const before = p.tax || 0;
+                p.tax = Math.max(0, before + op.d);
+                return p.tax !== before;
+            }
             case 'cmd': {
                 // Dano de comandante tambem tira vida (como no Lotus).
                 if (s.finished || !p || p.out || op.from === op.seat || !s.players[op.from]) return false;
@@ -75,7 +82,7 @@
             case 'reset_game':
                 if (s.finished || op.game !== s.game) return false;
                 snapshot(s);
-                s.players = s.players.map((pl) => ({ life: cfg.startingLife, poison: 0, cmd: {}, out: pl.out }));
+                s.players = s.players.map((pl) => ({ life: cfg.startingLife, poison: 0, cmd: {}, tax: 0, out: pl.out }));
                 return true;
             case 'reset_all':
                 Object.assign(s, create(cfg));

@@ -89,6 +89,21 @@ class LifeTableSyncTest extends TestCase
         $this->assertSame(['type' => 'loss', 'seat' => 1, 'game' => 1], LifeOp::sole()->op);
     }
 
+    public function test_commander_tax_moves_are_recorded_with_only_their_fields(): void
+    {
+        [$a, , , $table] = $this->tableFor();
+
+        $this->ops($a, $table, 0, [['id' => 'tax-00001', 'type' => 'tax', 'seat' => 1, 'd' => 1, 'life' => 99]])->assertOk();
+        $this->assertSame(['type' => 'tax', 'seat' => 1, 'd' => 1], LifeOp::sole()->op);
+        foreach ([
+            ['id' => 'tax-bad01', 'type' => 'tax', 'seat' => 2, 'd' => 1],
+            ['id' => 'tax-bad02', 'type' => 'tax', 'seat' => 0, 'd' => 0],
+            ['id' => 'tax-bad03', 'type' => 'tax', 'seat' => 0, 'd' => 100],
+        ] as $op) {
+            $this->ops($a, $table, 1, [$op])->assertUnprocessable()->assertJsonValidationErrors('ops');
+        }
+    }
+
     public function test_only_the_players_of_the_match_can_read_or_write_the_table(): void
     {
         [, , , $table] = $this->tableFor();
