@@ -113,7 +113,7 @@ class TournamentController extends Controller
 
         $copy = DB::transaction(function () use ($tournament, $validated, $user, $club): Tournament {
             $copy = new Tournament([
-                ...array_filter($tournament->only(['format', 'system', 'ranked', 'round_limit', 'max_players', 'rules', 'allow_banned', 'house_rules', 'pod_qualifiers', 'pod_random_draw', 'pod_tiebreak', 'pod_consolation']), fn ($value) => $value !== null),
+                ...array_filter($tournament->only(['format', 'system', 'ranked', 'round_limit', 'pod_size', 'max_players', 'rules', 'allow_banned', 'house_rules', 'pod_qualifiers', 'pod_random_draw', 'pod_tiebreak', 'pod_consolation']), fn ($value) => $value !== null),
                 'name' => $validated['name'], 'tournament_date' => $validated['tournament_date'], 'status' => Tournament::STATUS_SETUP,
                 'public_token' => Str::random(40), 'public_slug' => Str::limit(Str::slug($validated['name']), 60, '').'-'.Str::lower(Str::random(16)),
                 'invite_token' => Str::random(40),
@@ -197,6 +197,7 @@ class TournamentController extends Controller
             'system' => ['sometimes', 'required', Rule::in(array_keys(Tournament::SYSTEMS)), function ($attribute,$value,$fail) use ($request) { if ($value==='commander_pods' && $request->input('format')!=='Commander') $fail('Selecione o formato Commander para pods.'); }],
             'ranked' => ['sometimes', 'boolean', function ($attribute, $value, $fail) use ($request) { if ($value && $request->input('system') === 'commander_pods') $fail('Campeonatos de Pods Commander não podem ser ranqueados.'); }],
             'round_limit' => ['nullable','integer','min:1','max:20'],
+            'pod_size' => ['sometimes', 'required', 'integer', 'between:'.Tournament::POD_SIZE_MIN.','.Tournament::POD_SIZE_MAX],
             'tournament_date' => ['required', 'date'],
             'max_players' => ['nullable', 'integer', $request->input('system') === 'pod_elimination' ? 'min:3' : 'min:4', 'max:128'],
             'rules' => ['sometimes', 'required', Rule::in([Tournament::RULES_STANDARD, Tournament::RULES_CUSTOM])],
@@ -213,7 +214,7 @@ class TournamentController extends Controller
                 'pod_random_draw' => $request->boolean('pod_random_draw', true),
                 'pod_consolation' => $request->boolean('pod_consolation'), 'pod_tiebreak' => $request->input('pod_tiebreak', 'manual')];
             try {
-                app(\App\Services\PodEliminationService::class)->validateConfiguration((int) ($validated['max_players'] ?? 8), $validated['pod_qualifiers'], $validated['pod_consolation']);
+                app(\App\Services\PodEliminationService::class)->validateConfiguration((int) ($validated['max_players'] ?? 8), $validated['pod_qualifiers'], $validated['pod_consolation'], (int) ($validated['pod_size'] ?? Tournament::POD_SIZE_DEFAULT));
             } catch (\LogicException $e) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['max_players' => $e->getMessage()]);
             }

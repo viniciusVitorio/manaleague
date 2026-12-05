@@ -37,7 +37,9 @@ class CompetitionService
     {
         $ids=app(StandingsService::class)->for($t)->pluck('player.id')->all();
         if ($t->system==='commander_pods') {
-            $count=(int)ceil(count($ids)/4); $pods=array_fill(0,$count,[]);
+            // Mesas equilibradas de ate pod_size lugares (ex.: 7 inscritos em mesas de 6 = 4+3).
+            $size=max(Tournament::POD_SIZE_MIN,min(Tournament::POD_SIZE_MAX,(int)($t->pod_size?:Tournament::POD_SIZE_DEFAULT)));
+            $count=(int)ceil(count($ids)/$size); $pods=array_fill(0,$count,[]);
             foreach($ids as $i=>$id) $pods[($i+$round-1)%$count][]=$id;
             foreach($pods as $pod) $t->matches()->create(['round'=>$round,'stage'=>'league','bracket'=>'pod','player_one_id'=>$pod[0],'player_two_id'=>$pod[1],'pod_player_ids'=>$pod,'status'=>'pending']);
             return;
