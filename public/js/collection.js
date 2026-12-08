@@ -44,9 +44,9 @@
             // "Só tokens": o Scryfall esconde tokens de uma busca comum; a chave pede só eles.
             var url = input.dataset.endpoint + '?q=' + encodeURIComponent(q) + (tokensBox && tokensBox.checked ? '&tokens=1' : '');
             fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal })
-                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(function (r) { if (r.status === 429) throw new Error('Muitas buscas seguidas. Aguarde alguns segundos.'); if (!r.ok) throw new Error('Scryfall indisponível. Tente de novo em instantes.'); return r.json(); })
                 .then(function (json) { render(json.data || []); })
-                .catch(function (e) { if (e.name !== 'AbortError') status.textContent = 'Scryfall indisponível. Tente de novo em instantes.'; });
+                .catch(function (e) { if (e.name !== 'AbortError') status.textContent = e.message; });
         }
         input.addEventListener('input', function () {
             clearTimeout(timer);

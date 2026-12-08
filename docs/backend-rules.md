@@ -19,6 +19,7 @@ Como organizar controller, service, model, migration e regra de negócio. Comple
 
 - Rota estática antes da rota com binding: `/challenges/new` e `/challenges/rivalries` antes de `/challenges/{challenge}`.
 - Toda rota POST/PATCH/DELETE tem `throttle` adequado e `@csrf` no formulário.
+- O `throttle` conta **cada rota à parte** (`App\Http\Middleware\ThrottleRequests`, no lugar do padrão do Laravel, que somava todas as rotas da pessoa num contador só e fazia uma busca gastar o limite de outra ação). Duas rotas que devem dividir o limite usam o mesmo prefixo (`throttle:10,1,nome`).
 - Link antigo que muda de lugar ganha **redirect**, não 404 (ex.: `/challenges?opponent=` → `/challenges/new?opponent=`).
 
 ## 2. Services
