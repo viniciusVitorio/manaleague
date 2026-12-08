@@ -33,6 +33,7 @@ lista e formulário de **Desafios** (`challenges/index`, `challenges/create`), *
 | Tocar (ou clicar) no nome de uma carta abre a janela da carta com a imagem grande; no computador a prévia ao passar o mouse continua | Prévia só no hover, que não existe no celular |
 | Telas de configuração (Editar perfil, Editar deck): menu de seções à esquerda + uma coluna de cartões `settings-card` com rodapé de ação (`settings-*` no `ui.css`) | Duas colunas de cartões com alturas desiguais no computador |
 | Aba Decks: lista na largura toda, "Novo deck" em janela, gerenciar cada deck no menu "⋯" do cartão; no celular cada deck é uma linha | Coluna lateral com o formulário de novo deck e quatro botões no rodapé de cada cartão |
+| Seção Tokens do deck (entre as cartas e o Sideboard) com a mesma linha das cartas: quantidade, nome com P/T e selo da coleção, botões; "Criado por…" na dica e na janela da carta | Frase explicativa abaixo do título e linhas de duas alturas com a origem embaixo do nome, bolinhas de cor na coluna do custo |
 | Uma seção por história: o Rival já mostra o retrospecto, então o "Confronto direto" saiu do perfil | Seção de números soltos (vitórias/derrotas em texto) sem visual, ou duas seções contando a mesma coisa |
 
 ---

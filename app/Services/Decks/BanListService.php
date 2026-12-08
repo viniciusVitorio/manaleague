@@ -3,6 +3,7 @@
 namespace App\Services\Decks;
 
 use App\Models\CardBan;
+use App\Models\DeckCard;
 use App\Models\Tournament;
 use App\Services\ScryfallClient;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +70,7 @@ class BanListService
 
         return DB::table('deck_cards')
             ->join('card_bans', fn ($join) => $join->on('card_bans.card_name', '=', 'deck_cards.name')->where('card_bans.format', $format))
-            ->whereIn('deck_cards.deck_id', $ids)
+            ->whereIn('deck_cards.deck_id', $ids)->where('deck_cards.board', '!=', DeckCard::BOARD_TOKEN)
             ->distinct()->orderBy('deck_cards.name')
             ->get(['deck_cards.deck_id', 'deck_cards.name'])
             ->groupBy('deck_id')

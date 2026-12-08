@@ -11,6 +11,8 @@
         var button = document.getElementById('collection-add-btn');
         var hidden = form.elements.scryfall_id;
         var manual = form.querySelector('[data-manual-id]');
+        var tokensBox = document.getElementById('collection-tokens');
+        var hint = status.textContent;
         var timer = null, controller = null;
 
         function choose(card, row) {
@@ -29,25 +31,34 @@
                 if (card.image_url) { var img = document.createElement('img'); img.src = card.image_url; img.alt = ''; img.loading = 'lazy'; img.width = 40; img.height = 56; row.appendChild(img); }
                 var info = document.createElement('span');
                 var n = document.createElement('strong'); n.textContent = card.name;
-                var m = document.createElement('small'); m.textContent = [card.set_code, card.type_line, card.price_usd ? 'US$ ' + Number(card.price_usd).toFixed(2) : null].filter(Boolean).join(' · ');
+                var m = document.createElement('small'); m.textContent = [card.set_code, card.type_line, card.power_toughness, card.price_usd ? 'US$ ' + Number(card.price_usd).toFixed(2) : null].filter(Boolean).join(' · ');
                 info.appendChild(n); info.appendChild(m); row.appendChild(info);
                 row.addEventListener('click', function () { choose(card, row); });
                 list.appendChild(row);
             });
         }
+        function search(q) {
+            if (controller) controller.abort();
+            controller = new AbortController();
+            status.textContent = 'Buscando…';
+            // "Só tokens": o Scryfall esconde tokens de uma busca comum; a chave pede só eles.
+            var url = input.dataset.endpoint + '?q=' + encodeURIComponent(q) + (tokensBox && tokensBox.checked ? '&tokens=1' : '');
+            fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal })
+                .then(function (r) { if (r.status === 429) throw new Error('Muitas buscas seguidas. Aguarde alguns segundos.'); if (!r.ok) throw new Error('Scryfall indisponível. Tente de novo em instantes.'); return r.json(); })
+                .then(function (json) { render(json.data || []); })
+                .catch(function (e) { if (e.name !== 'AbortError') status.textContent = e.message; });
+        }
         input.addEventListener('input', function () {
             clearTimeout(timer);
             var q = input.value.trim();
-            if (q.length < 2) { list.replaceChildren(); status.textContent = ''; return; }
-            timer = setTimeout(function () {
-                if (controller) controller.abort();
-                controller = new AbortController();
-                status.textContent = 'Buscando…';
-                fetch(input.dataset.endpoint + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, signal: controller.signal })
-                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-                    .then(function (json) { render(json.data || []); })
-                    .catch(function (e) { if (e.name !== 'AbortError') status.textContent = 'Scryfall indisponível. Tente de novo em instantes.'; });
-            }, 300);
+            if (q.length < 2) { list.replaceChildren(); status.textContent = hint; return; }
+            timer = setTimeout(function () { search(q); }, 300);
+        });
+        if (tokensBox) tokensBox.addEventListener('change', function () {
+            clearTimeout(timer);
+            var q = input.value.trim();
+            if (q.length >= 2) search(q);
+            input.focus();
         });
         input.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
         if (manual) manual.addEventListener('input', function () {

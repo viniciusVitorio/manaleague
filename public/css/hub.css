@@ -31,6 +31,7 @@
 .coll-add-form textarea{width:100%;min-height:180px;padding:9px 11px;border:1px solid var(--ui-border-strong);border-radius:7px;background:var(--ui-bg);color:var(--ui-fg);font:inherit;resize:vertical}
 .coll-add-form > p,.coll-add-form .add-row label input,.coll-add-form .add-row label select{margin:0}
 .coll-add-form .ui-btn{justify-self:start}
+.coll-add-form .coll-token-pick{justify-self:start;margin:0;font-size:.85rem;color:var(--ui-fg-soft)}
 .coll-add .alert{margin:0 0 var(--s3)}
 .coll-add-note{margin:0}
 .coll-add-form > p:empty,.coll-add-form .pick-list:empty{display:none}

@@ -4,9 +4,10 @@ name: Daily tasks
 # "Run workflow" (Actions > Daily tasks):
 # - bans: lista de banidas por formato, do Scryfall (tag "Banido");
 # - legality: legalidade no Pauper das cartas dos decks, do Scryfall (tag "Inválida");
+# - tokens: tokens que as cartas antigas dos decks criam, do Scryfall (seção Tokens do deck);
 # - challenges: confirma placares de desafio sem resposta há 7 dias (também roda ao abrir as páginas de desafios);
 # - emails: tenta de novo os e-mails de pódio que falharam ao encerrar o torneio.
-# O deploy também roda as duas conferências de cartas.
+# O deploy também roda as três conferências de cartas.
 on:
   schedule:
     # 09:00 UTC = 06:00 em Brasília. O GitHub pode atrasar alguns minutos.
@@ -21,6 +22,7 @@ on:
           - all
           - bans
           - legality
+          - tokens
           - challenges
           - emails
 
@@ -81,9 +83,10 @@ jobs:
         # Cada tarefa roda mesmo se a anterior falhar; o job fica vermelho se alguma falhou.
         run: |
           case "$TASK" in
-            all) commands="cards:sync-bans cards:sync-legality challenges:auto-confirm tournaments:podium-emails" ;;
+            all) commands="cards:sync-bans cards:sync-legality cards:sync-tokens challenges:auto-confirm tournaments:podium-emails" ;;
             bans) commands="cards:sync-bans" ;;
             legality) commands="cards:sync-legality" ;;
+            tokens) commands="cards:sync-tokens" ;;
             challenges) commands="challenges:auto-confirm" ;;
             emails) commands="tournaments:podium-emails" ;;
             *) echo "Tarefa desconhecida: $TASK" >&2; exit 1 ;;

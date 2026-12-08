@@ -192,7 +192,8 @@
         @error('scryfall_id')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
         <form method="POST" action="{{ route('collection.store') }}" id="collection-add" class="coll-add-form">@csrf
             <label class="hub-search"><x-icon name="search" /><input type="search" id="collection-search" data-endpoint="{{ route('cards.search') }}" placeholder="Ex.: Counterspell, Brainstorm…" autocomplete="off" autofocus aria-label="Buscar carta pelo nome" aria-controls="collection-results"></label>
-            <p class="muted small" id="collection-search-status" aria-live="polite"></p>
+            <label class="check-label coll-token-pick"><input type="checkbox" id="collection-tokens"> Só tokens</label>
+            <p class="muted small" id="collection-search-status" aria-live="polite">Para tokens, marque Só tokens ou escreva “ficha”, ex.: ficha goblin.</p>
             <div id="collection-results" class="pick-list" role="listbox" aria-label="Resultados"></div>
             <input type="hidden" name="scryfall_id" value="{{ old('scryfall_id') }}">
             <div class="add-row">

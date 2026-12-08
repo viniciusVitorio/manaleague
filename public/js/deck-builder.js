@@ -12,6 +12,7 @@
         var status = document.getElementById('card-search-status');
         var form = document.getElementById('add-card-form');
         var foilBox = document.getElementById('add-foil');
+        var tokensBox = document.getElementById('search-tokens');
         var isCommander = input.dataset.commander === '1';
         var timer = null;
         var controller = null;
@@ -35,7 +36,7 @@
                 document.addEventListener('manaleague:updated', function () {
                     b.disabled = false; b.textContent = label;
                     // A janela cobre a lista: o aviso diz o que entrou e onde.
-                    setStatus(card.name + (board === 'side' ? ' entrou no sideboard.' : board === 'commander' ? ' agora é comandante.' : ' entrou no deck.'));
+                    setStatus(card.name + (board === 'side' ? ' entrou no sideboard.' : board === 'commander' ? ' agora é comandante.' : board === 'token' ? ' entrou nos tokens.' : ' entrou no deck.'));
                 }, { once: true });
                 if (form.requestSubmit) form.requestSubmit(); else form.submit();
             });
@@ -66,12 +67,20 @@
                 var name = document.createElement('strong');
                 name.textContent = card.printed_name && card.printed_name !== card.name ? card.printed_name + ' (' + card.name + ')' : card.name;
                 var meta = document.createElement('small');
-                meta.textContent = [card.type_line, card.mana_cost, card.set_code, card.foil ? 'Foil' : null, card.owned ? 'Você tem ' + card.owned : null].filter(Boolean).join(' · ');
+                meta.textContent = [card.type_line, card.power_toughness, card.mana_cost, card.set_code, card.foil ? 'Foil' : null, card.owned ? 'Você tem ' + card.owned : null].filter(Boolean).join(' · ');
                 info.appendChild(name);
                 info.appendChild(meta);
 
                 var actions = document.createElement('div');
                 actions.className = 'card-result-actions';
+                // Token e emblema vão para a seção Tokens, fora da contagem do deck.
+                if (card.is_token) {
+                    actions.appendChild(button('+ Tokens', 'token', card, true));
+                    info.appendChild(actions);
+                    row.appendChild(info);
+                    results.appendChild(row);
+                    return;
+                }
                 actions.appendChild(button('+ Deck', 'main', card, true));
                 actions.appendChild(button('+ Side', 'side', card, false));
                 if (isCommander && /Legendary/.test(card.type_line || '') && /(Creature|Planeswalker|Background)/.test(card.type_line || '')) {
@@ -88,7 +97,8 @@
             controller = new AbortController();
             setStatus('Buscando…');
 
-            fetch(input.dataset.endpoint + '?q=' + encodeURIComponent(term), {
+            var url = input.dataset.endpoint + '?q=' + encodeURIComponent(term) + (tokensBox && tokensBox.checked ? '&tokens=1' : '');
+            fetch(url, {
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
                 signal: controller.signal
@@ -108,6 +118,13 @@
             var term = input.value.trim();
             if (term.length < 2) { results.replaceChildren(); setStatus('Digite ao menos 2 letras.'); return; }
             timer = setTimeout(function () { search(term); }, 350);
+        });
+
+        // "Só tokens": o Scryfall esconde tokens de uma busca comum; a chave pede só eles (também na coleção).
+        if (tokensBox) tokensBox.addEventListener('change', function () {
+            var term = input.value.trim();
+            if (term.length >= 2) search(term);
+            input.focus();
         });
 
         // Onde buscar: Scryfall ou a coleção da pessoa (os botões só aparecem para quem tem coleção).
@@ -322,9 +339,10 @@
             if (cost) Array.prototype.forEach.call(cost.childNodes, function (node) { costBox.appendChild(node.cloneNode(true)); });
 
             var extra = [];
-            if (qty && qty.textContent.trim()) extra.push(qty.textContent.trim() + (qty.textContent.trim() === '1' ? ' cópia' : ' cópias'));
+            if (qty && qty.textContent.trim()) extra.push(qty.textContent.trim() + (line.classList.contains('token-line') ? ' para levar' : qty.textContent.trim() === '1' ? ' cópia' : ' cópias'));
             if (name.dataset.cardSet) extra.push('Edição ' + name.dataset.cardSet);
             if (name.querySelector('.foil-mark')) extra.push('Foil');
+            if (name.dataset.cardNote) extra.push(name.dataset.cardNote);
             dialog.querySelector('[data-card-view-extra]').textContent = extra.join(' · ');
 
             if (!dialog.open) dialog.showModal();

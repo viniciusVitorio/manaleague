@@ -21,9 +21,9 @@ class DeckCardController extends Controller
     /** Autocomplete usado pelo construtor de deck (JSON, mesma origem). */
     public function search(Request $request): JsonResponse
     {
-        $validated = $request->validate(['q' => ['required', 'string', 'min:2', 'max:100']]);
+        $validated = $request->validate(['q' => ['required', 'string', 'min:2', 'max:100'], 'tokens' => ['nullable', 'boolean']]);
 
-        return response()->json(['data' => $this->scryfall->search($validated['q'])]);
+        return response()->json(['data' => $this->scryfall->search($validated['q'], tokens: (bool) ($validated['tokens'] ?? false))]);
     }
 
     public function store(Request $request, Deck $deck): RedirectResponse
@@ -41,15 +41,21 @@ class DeckCardController extends Controller
             return back()->withErrors(['card' => 'Não foi possível consultar esta carta no Scryfall. Tente novamente em instantes.']);
         }
 
-        $board = $validated['board'] ?? DeckCard::BOARD_MAIN;
+        // Token e emblema sempre entram na seção Tokens (fora da contagem do deck), venha de onde vier o pedido.
+        $board = ($card['is_token'] ?? false) ? DeckCard::BOARD_TOKEN : ($validated['board'] ?? DeckCard::BOARD_MAIN);
         if ($board === DeckCard::BOARD_COMMANDER && ! DeckCard::typeCanCommand($card['type_line'])) {
             return back()->withErrors(['card' => "{$card['name']} não pode ser comandante (precisa ser criatura lendária ou ter o texto de comandante)."]);
+        }
+        if ($board === DeckCard::BOARD_TOKEN && ! ($card['is_token'] ?? false)) {
+            return back()->withErrors(['card' => "{$card['name']} não é um token. Só tokens e emblemas entram na seção Tokens."]);
         }
 
         $foil = (bool) ($validated['foil'] ?? false);
         $this->builder->add($deck, $card, (int) ($validated['quantity'] ?? 1), $board, $foil);
 
-        return back()->with('status', "{$card['name']}".($foil ? ' (foil)' : '').' adicionada.');
+        $where = $board === DeckCard::BOARD_TOKEN ? ' adicionado aos tokens.' : ' adicionada.';
+
+        return back()->with('status', "{$card['name']}".($foil ? ' (foil)' : '').$where);
     }
 
     public function update(Request $request, Deck $deck, DeckCard $card): RedirectResponse|JsonResponse
@@ -63,6 +69,11 @@ class DeckCardController extends Controller
             'board' => ['nullable', Rule::in([DeckCard::BOARD_MAIN, DeckCard::BOARD_SIDE])],
             'move' => ['nullable', 'integer', 'min:1', 'max:'.DeckBuilderService::MAX_COPIES],
         ]);
+
+        // Token fica na seção Tokens: só a quantidade muda.
+        if ($card->board === DeckCard::BOARD_TOKEN) {
+            unset($validated['board'], $validated['move']);
+        }
 
         // Mover N cópias entre deck e sideboard (botões e arrastar). Sem "move", segue o fluxo antigo abaixo.
         if (isset($validated['move'], $validated['board'])) {
