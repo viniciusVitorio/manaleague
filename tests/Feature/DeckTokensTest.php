@@ -222,6 +222,34 @@ class DeckTokensTest extends TestCase
         $this->assertSame([], $bolt->fresh()->tokens);
     }
 
+    public function test_older_deck_fills_its_tokens_when_opened(): void
+    {
+        config(['services.scryfall.fill_tokens_on_view' => true]);
+        [$user, $deck] = $this->deck('Goblins');
+        $other = $deck->profile->decks()->create(['name' => 'Outro']);
+        $krenko = $this->catalog['Krenko, Mob Boss'];
+        $old = $deck->cards()->create(['scryfall_id' => $krenko['id'], 'name' => $krenko['name'], 'type_line' => $krenko['type_line'], 'quantity' => 1, 'board' => 'main']);
+        $untouched = $other->cards()->create(['scryfall_id' => $krenko['id'], 'name' => $krenko['name'], 'type_line' => $krenko['type_line'], 'quantity' => 1, 'board' => 'main']);
+
+        // Deck de antes da seção Tokens: abrir a página já mostra o token e grava o dado (só deste deck).
+        $this->actingAs($user)->get(route('decks.show', $deck))->assertOk()->assertSeeInOrder(['id="tokens"', 'Goblin', 'Krenko, Mob Boss'], false);
+        $this->assertSame('Goblin', $old->fresh()->tokens[0]['name']);
+        $this->assertNull($untouched->fresh()->tokens);
+
+        // Scryfall fora do ar: a página abre sem os tokens e só tenta de novo depois de 10 minutos.
+        $calls = 0;
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(function () use (&$calls) {
+            $calls++;
+
+            return Http::response([], 503);
+        });
+        $this->actingAs($user)->get(route('decks.show', $other))->assertOk();
+        $this->actingAs($user)->get(route('decks.show', $other))->assertOk();
+        $this->assertNull($untouched->fresh()->tokens);
+        $this->assertSame(2, $calls); // uma consulta (2 tentativas do cliente) na primeira visita, nenhuma na segunda
+    }
+
     public function test_tokens_are_read_only_for_who_opens_the_shared_link(): void
     {
         [$user, $deck] = $this->deck('Goblins');

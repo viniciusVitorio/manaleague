@@ -2,6 +2,7 @@
 
 namespace App\Services\Decks;
 
+use App\Models\Deck;
 use App\Models\DeckCard;
 use App\Services\ScryfallClient;
 use Illuminate\Support\Arr;
@@ -86,20 +87,43 @@ class DeckTokenService
     }
 
     /**
-     * Preenche os tokens das cartas de deck que ainda não têm o dado (cartas antigas ou adicionadas com o Scryfall fora).
-     * Consulta as cartas em lotes de 75 e os tokens delas; carta que o Scryfall não devolveu fica para a próxima vez.
+     * Deck aberto com cartas ainda sem os tokens (deck de antes da seção Tokens, ou carta que entrou com o Scryfall fora):
+     * preenche na hora, sem esperar o cards:sync-tokens do deploy ou da tarefa diária. Uma tentativa a cada 10 minutos
+     * por deck, para a página não insistir no Scryfall quando ele está fora do ar.
+     *
+     * @param  Collection<int, DeckCard>  $cards  cartas jogáveis (Deck::cards())
+     * @return Collection<int, DeckCard>
+     */
+    public function fillMissing(Deck $deck, Collection $cards): Collection
+    {
+        if (! config('services.scryfall.fill_tokens_on_view') || ! $cards->contains(fn (DeckCard $card) => $card->tokens === null)) {
+            return $cards;
+        }
+        if (! Cache::add('deck-tokens:fill:'.$deck->id, true, now()->addMinutes(10))) {
+            return $cards;
+        }
+
+        return $this->sync($deck->id)['updated'] > 0 ? $deck->cards()->get() : $cards;
+    }
+
+    /**
+     * Preenche os tokens das cartas de deck que ainda não têm o dado (cartas antigas ou adicionadas com o Scryfall fora),
+     * de todos os decks ou só de um. Consulta as cartas em lotes de 75 e os tokens delas; carta que o Scryfall não
+     * devolveu fica para a próxima vez.
      *
      * @return array{checked: int, found: int, updated: int, pending: int}
      */
-    public function sync(): array
+    public function sync(?int $deckId = null): array
     {
-        $pending = fn () => DeckCard::query()->whereNull('tokens')->where('board', '!=', DeckCard::BOARD_TOKEN);
+        $pending = fn () => DeckCard::query()->whereNull('tokens')->where('board', '!=', DeckCard::BOARD_TOKEN)
+            ->when($deckId, fn ($query) => $query->where('deck_id', $deckId));
         $ids = $pending()->distinct()->pluck('scryfall_id')->map(fn ($id) => strtolower((string) $id))->unique()->values()->all();
         $cards = $ids === [] ? [] : $this->attach($this->scryfall->byIds($ids));
         $updated = 0;
 
         foreach ($cards as $id => $card) {
             $updated += DB::table('deck_cards')->whereNull('tokens')->where('board', '!=', DeckCard::BOARD_TOKEN)
+                ->when($deckId, fn ($query) => $query->where('deck_id', $deckId))
                 ->where('scryfall_id', $id)
                 ->update(['tokens' => json_encode($card['tokens'], JSON_UNESCAPED_UNICODE)]);
         }

@@ -257,7 +257,8 @@ class DeckBuilderService
     /** Estatisticas exibidas na pagina do deck. */
     public function summary(Deck $deck): array
     {
-        $cards = $deck->cards()->get();
+        // Deck antigo (cartas ainda sem os tokens) se completa ao ser aberto.
+        $cards = $this->tokens->fillMissing($deck, $deck->cards()->get());
         $tokens = $this->tokens->rows($cards, $deck->tokenCards()->get());
         $playable = $cards->whereIn('board', [DeckCard::BOARD_MAIN, DeckCard::BOARD_COMMANDER]);
         $nonLand = $playable->reject(fn (DeckCard $card) => $card->isLand());

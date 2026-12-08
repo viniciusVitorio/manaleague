@@ -19,4 +19,13 @@ return [
         ]),
     ],
 
+    /*
+    | Scryfall — fill_tokens_on_view: ao abrir um deck com cartas ainda sem os tokens (deck antigo ou carta que
+    | entrou com o Scryfall fora do ar), preenche na hora. Desligado nos testes (phpunit.xml) para nenhuma página
+    | de deck chamar o Scryfall de verdade; os testes de tokens ligam quando precisam.
+    */
+    'scryfall' => [
+        'fill_tokens_on_view' => (bool) env('SCRYFALL_FILL_TOKENS_ON_VIEW', true),
+    ],
+
 ];
