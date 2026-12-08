@@ -170,6 +170,16 @@
         @endforelse
         </div>
 
+        {{-- Tokens: os que as cartas do deck criam e os que o dono adicionou. Não contam nas cartas do deck. --}}
+        @if($summary['tokens']->isNotEmpty())
+            <div class="card-group" id="tokens">
+                <h3>Tokens <span>{{ $summary['tokens']->count() }}</span></h3>
+                @foreach($summary['tokens'] as $token)
+                    @include('decks.partials.token-line', ['token' => $token])
+                @endforeach
+            </div>
+        @endif
+
         @if($summary['sideboard']->isNotEmpty() || ($isOwner && $summary['main']))
             <div class="card-group sideboard drop-zone" @if($isOwner) data-drop-board="side" data-drop-label="Sideboard" @endif>
                 <h3>Sideboard <span>{{ $summary['side'] }}</span></h3>
@@ -261,8 +271,9 @@
             </div>
             @endif
             <label class="check-label foil-pick"><input type="checkbox" id="add-foil"> Adicionar como foil</label>
+            <label class="check-label foil-pick token-pick"><input type="checkbox" id="search-tokens"> Só tokens</label>
         </div>
-        <p class="muted small-note" id="card-search-status" role="status">Digite ao menos 2 letras. Aceita nomes em português. Para uma edição específica, use <code>e:</code> com o código da coleção, ex.: <code>Forest e:ltr</code>.</p>
+        <p class="muted small-note" id="card-search-status" role="status">Digite ao menos 2 letras. Aceita nomes em português. Para tokens, marque Só tokens ou escreva “ficha”, ex.: <code>ficha goblin</code>. Para uma edição específica, use <code>e:</code> com o código da coleção, ex.: <code>Forest e:ltr</code>.</p>
         <div id="card-results" class="card-results" role="list"></div>
         <form method="POST" action="{{ route('decks.cards.store', $deck) }}" id="add-card-form" hidden>@csrf
             <input type="hidden" name="scryfall_id"><input type="hidden" name="board" value="main"><input type="hidden" name="quantity" value="1"><input type="hidden" name="foil" value="0">

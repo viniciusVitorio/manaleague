@@ -662,6 +662,9 @@ form.is-submitting [data-async-busy] { opacity: .6; }
    label:has(> input[type=checkbox]) { display:flex !important } venceria o [hidden]. */
 .foil-pick[hidden]{display:none !important}
 
+/* ---------- Tokens do deck: mesma linha das cartas (card-line), só com o P/T ao lado do nome ---------- */
+.token-pt{margin-left:6px;color:var(--ui-fg-muted);font-size:.78rem;font-weight:600;font-variant-numeric:tabular-nums}
+
 /* ---------- Estatísticas por tipo de partida (abas sem JS: rádio + label) ---------- */
 .stat-tabs{margin-bottom:20px}
 .stat-tab-input{position:absolute;opacity:0;pointer-events:none}

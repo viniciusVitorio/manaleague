@@ -126,6 +126,17 @@ Artisan::command('cards:sync-legality', function (): int {
     return 0;
 })->purpose('Atualiza a legalidade no Pauper das cartas salvas em decks (Scryfall)');
 
+Artisan::command('cards:sync-tokens', function (): int {
+    $result = app(\App\Services\Decks\DeckTokenService::class)->sync();
+    $this->info("Tokens: {$result['checked']} carta(s) consultada(s), {$result['found']} devolvida(s) pelo Scryfall, {$result['updated']} linha(s) de deck preenchida(s).");
+    $this->info("Cartas de deck ainda sem os tokens: {$result['pending']}.");
+    if ($result['checked'] > 0 && $result['found'] === 0) {
+        $this->error('Scryfall não respondeu: nada foi atualizado.');
+        return 1;
+    }
+    return 0;
+})->purpose('Preenche os tokens que as cartas antigas dos decks criam (Scryfall)');
+
 Artisan::command('challenges:auto-confirm', function (): int {
     $result = app(\App\Services\ChallengeService::class)->autoConfirmOverdue();
     $days = \App\Models\Challenge::CONFIRM_DAYS;

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DeckCard;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -20,15 +21,55 @@ class ScryfallClient
 {
     private const BASE = 'https://api.scryfall.com';
 
-    /** @return list<array<string, mixed>> */
-    public function search(string $query, int $limit = 12): array
+    /**
+     * Busca de cartas. Com $tokens (a chave "Tokens" da busca) ou com "token"/"ficha" no texto, procura só tokens;
+     * com "emblema", só emblemas: o Scryfall esconde esses extras de uma busca comum.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function search(string $query, int $limit = 12, bool $tokens = false): array
     {
         $query = trim($query);
         if (mb_strlen($query) < 2) {
             return [];
         }
 
-        $key = 'scryfall:search:'.sha1(mb_strtolower($query));
+        [$terms, $filter, $fromWords] = self::extrasQuery($query, $tokens);
+        $cards = $this->searchScryfall(trim($terms.' '.$filter), $terms, $limit);
+
+        // "Emblem of the Warmind" é carta, não emblema: se a palavra virou filtro e nada voltou, busca o texto como veio.
+        return $cards === [] && $fromWords ? $this->searchScryfall($query, $query, $limit) : ($cards ?? []);
+    }
+
+    /**
+     * Separa a intenção de buscar extras do texto digitado.
+     * "ficha de goblin" → ["goblin", "t:token"]; "emblema elspeth" → ["elspeth", "t:emblem"].
+     * Quem já escreveu a sintaxe do Scryfall (t:token, is:token) fica como está.
+     *
+     * @return array{0: string, 1: ?string, 2: bool} termos, filtro do Scryfall e se o filtro veio de uma palavra do texto
+     */
+    public static function extrasQuery(string $query, bool $tokens = false): array
+    {
+        $query = trim($query);
+        if (preg_match('/\b(t|type|is):(token|emblem)\b/i', $query)) {
+            return [$query, null, false];
+        }
+
+        $words = ['t:emblem' => '/\b(emblemas?|emblems?)\b(\s+(de|do|da|dos|das)\b)?/iu', 't:token' => '/\b(fichas?|tokens?)\b(\s+(de|do|da|dos|das)\b)?/iu'];
+        foreach ($words as $filter => $pattern) {
+            if (preg_match($pattern, $query)) {
+                return [trim(preg_replace('/\s+/', ' ', preg_replace($pattern, ' ', $query))), $filter, true];
+            }
+        }
+
+        return [$query, $tokens ? 't:token' : null, false];
+    }
+
+    /** @return list<array<string, mixed>>|null null quando o Scryfall não respondeu */
+    private function searchScryfall(string $query, string $needle, int $limit): ?array
+    {
+        // v2: o resultado ganhou is_token, power_toughness e token_parts.
+        $key = 'scryfall:search:v2:'.sha1(mb_strtolower($query));
         if (is_array($cached = Cache::get($key))) {
             return $cached;
         }
@@ -39,10 +80,10 @@ class ScryfallClient
 
         // Falha de rede nao e cacheada: a proxima busca tenta de novo.
         if (! $response) {
-            return [];
+            return null;
         }
 
-        $needle = mb_strtolower($query);
+        $needle = mb_strtolower(trim($needle));
         $cards = collect($response['data'] ?? [])->map(fn (array $card) => $this->normalize($card))
             // Relevancia: nome exato, depois "comeca com", depois o resto (ordem alfabetica do Scryfall).
             ->sortBy(fn (array $card) => match (true) {
@@ -98,8 +139,8 @@ class ScryfallClient
             return null;
         }
 
-        // v2: o cache antigo não tinha pauper_legality.
-        $key = 'scryfall:card:v2:'.strtolower($id);
+        // v3: o cache antigo não tinha is_token, power_toughness e token_parts (v2: pauper_legality).
+        $key = 'scryfall:card:v3:'.strtolower($id);
         if (is_array($cached = Cache::get($key))) {
             return $cached;
         }
@@ -244,7 +285,33 @@ class ScryfallClient
             'pauper_legality' => in_array($card['legalities']['pauper'] ?? null, ['legal', 'not_legal', 'banned'], true) ? $card['legalities']['pauper'] : null,
             'price_usd' => isset($card['prices']['usd']) && is_numeric($card['prices']['usd']) ? (float) $card['prices']['usd'] : null,
             'price_usd_foil' => isset($card['prices']['usd_foil']) && is_numeric($card['prices']['usd_foil']) ? (float) $card['prices']['usd_foil'] : null,
+            'is_token' => in_array($card['layout'] ?? null, ['token', 'double_faced_token', 'emblem'], true)
+                || DeckCard::typeIsToken($card['type_line'] ?? $face['type_line'] ?? null),
+            'power_toughness' => $this->powerToughness($card['power'] ?? $face['power'] ?? null, $card['toughness'] ?? $face['toughness'] ?? null),
+            'token_parts' => $this->tokenParts($card),
         ];
+    }
+
+    private function powerToughness(mixed $power, mixed $toughness): ?string
+    {
+        return is_scalar($power) && is_scalar($toughness) ? mb_substr($power.'/'.$toughness, 0, 20) : null;
+    }
+
+    /**
+     * Tokens que a carta cria: os itens "token" de all_parts (o Scryfall também lista emblemas e marcadores como
+     * Monarca ali). Só id, nome e tipo; a imagem vem de uma segunda consulta (DeckTokenService).
+     *
+     * @return list<array{scryfall_id: string, name: string, type_line: ?string}>
+     */
+    private function tokenParts(array $card): array
+    {
+        return collect($card['all_parts'] ?? [])
+            ->filter(fn ($part) => is_array($part) && ($part['component'] ?? null) === 'token'
+                && is_string($part['id'] ?? null) && $part['id'] !== ($card['id'] ?? null)
+                && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $part['id'])
+                && is_string($part['name'] ?? null))
+            ->map(fn (array $part) => ['scryfall_id' => strtolower($part['id']), 'name' => $part['name'], 'type_line' => is_string($part['type_line'] ?? null) ? $part['type_line'] : null])
+            ->unique('scryfall_id')->values()->all();
     }
 
     /** Aceita apenas imagens do CDN oficial (a CSP tambem so libera esse host). */

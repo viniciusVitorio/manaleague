@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CollectionItem;
 use App\Models\Deck;
+use App\Models\DeckCard;
 use App\Services\Decks\CollectionService;
 use App\Services\Decks\DeckAccessService;
 use App\Services\ScryfallClient;
@@ -17,7 +18,7 @@ class CollectionController extends Controller
 
     /** Valor = trecho procurado na linha de tipo (em inglês, como vem do Scryfall). */
     public const TYPES = ['Creature' => 'Criatura', 'Instant' => 'Mágica instantânea', 'Sorcery' => 'Feitiço', 'Artifact' => 'Artefato',
-        'Enchantment' => 'Encantamento', 'Planeswalker' => 'Planeswalker', 'Land' => 'Terreno', 'Battle' => 'Batalha'];
+        'Enchantment' => 'Encantamento', 'Planeswalker' => 'Planeswalker', 'Land' => 'Terreno', 'Battle' => 'Batalha', 'Token' => 'Token'];
 
     public const RARITIES = ['common' => 'Comum', 'uncommon' => 'Incomum', 'rare' => 'Rara', 'mythic' => 'Mítica'];
 
@@ -80,11 +81,15 @@ class CollectionController extends Controller
      */
     public function search(Request $request)
     {
-        $validated = $request->validate(['q' => ['required', 'string', 'min:2', 'max:100']]);
-        $term = mb_strtolower(str_replace(['%', '_'], '', trim($validated['q'])));
+        $validated = $request->validate(['q' => ['required', 'string', 'min:2', 'max:100'], 'tokens' => ['nullable', 'boolean']]);
+        // Mesma regra da busca no Scryfall: "ficha goblin" ou a chave Tokens procuram só tokens; "emblema", só emblemas.
+        [$terms, $filter] = ScryfallClient::extrasQuery($validated['q'], (bool) ($validated['tokens'] ?? false));
+        $term = mb_strtolower(str_replace(['%', '_'], '', trim(preg_replace('/\b(t|type|is):(token|emblem)\b/i', '', $terms))));
+        $filter ??= preg_match('/\b(t|type|is):emblem\b/i', $terms) ? 't:emblem' : (preg_match('/\b(t|type|is):token\b/i', $terms) ? 't:token' : null);
 
         $cards = CollectionItem::where('user_id', $request->user()->id)
             ->whereLike('name', '%'.$term.'%')
+            ->when($filter, fn ($query) => $query->whereLike('type_line', $filter === 't:emblem' ? '%Emblem%' : '%Token%'))
             ->selectRaw('lower(CAST(scryfall_id AS TEXT)) as card_id, max(name) as card_name, max(set_code) as set_code, max(type_line) as type_line, max(image_url) as image_url, foil, sum(quantity) as owned')
             ->groupByRaw('lower(CAST(scryfall_id AS TEXT)), foil')
             ->orderBy('card_name')->limit(24)->get()
@@ -93,6 +98,7 @@ class CollectionController extends Controller
             ->map(fn ($item) => [
                 'scryfall_id' => $item->card_id, 'name' => $item->card_name, 'type_line' => $item->type_line,
                 'set_code' => $item->set_code, 'image_url' => $item->image_url, 'foil' => (bool) $item->foil, 'owned' => (int) $item->owned,
+                'is_token' => DeckCard::typeIsToken($item->type_line),
             ])->values();
 
         return response()->json(['data' => $cards]);

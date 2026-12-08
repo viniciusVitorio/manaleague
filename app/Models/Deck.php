@@ -60,7 +60,14 @@ class Deck extends Model
     public const SHOWCASE_SLOTS = 3;
 
     public function profile(): BelongsTo { return $this->belongsTo(PlayerProfile::class, 'player_profile_id'); }
-    public function cards(): HasMany { return $this->hasMany(DeckCard::class)->orderBy('cmc')->orderBy('name'); }
+    /**
+     * Cartas jogáveis do deck (comandante, deck e sideboard). Os tokens que o dono marca ficam de fora: não contam
+     * nas cartas, na cor, nos avisos, nas banidas, na coleção nem na exportação. Eles vêm por tokenCards().
+     */
+    public function cards(): HasMany { return $this->hasMany(DeckCard::class)->where('board', '!=', DeckCard::BOARD_TOKEN)->orderBy('cmc')->orderBy('name'); }
+
+    /** Tokens que o dono adicionou à seção Tokens, com a quantidade que quer levar. */
+    public function tokenCards(): HasMany { return $this->hasMany(DeckCard::class)->where('board', DeckCard::BOARD_TOKEN)->orderBy('name'); }
 
     public function isCommander(): bool { return $this->format === 'Commander'; }
 

@@ -55,7 +55,7 @@ class PauperLegalityService
         }
 
         return DB::table('deck_cards')
-            ->whereIn('deck_id', $ids)->where('pauper_legality', self::NOT_LEGAL)
+            ->whereIn('deck_id', $ids)->where('pauper_legality', self::NOT_LEGAL)->where('board', '!=', DeckCard::BOARD_TOKEN)
             ->distinct()->orderBy('name')
             ->get(['deck_id', 'name'])
             ->groupBy('deck_id')
@@ -72,7 +72,8 @@ class PauperLegalityService
      */
     public function sync(ScryfallClient $scryfall): array
     {
-        $ids = DeckCard::query()->whereNotNull('scryfall_id')->distinct()->pluck('scryfall_id')->map(fn ($id) => (string) $id)->unique()->values()->all();
+        // Tokens da seção Tokens ficam de fora: não têm legalidade no deck (no Scryfall são "not_legal" em tudo).
+        $ids = DeckCard::query()->whereNotNull('scryfall_id')->where('board', '!=', DeckCard::BOARD_TOKEN)->distinct()->pluck('scryfall_id')->map(fn ($id) => (string) $id)->unique()->values()->all();
         $cards = $scryfall->byIds($ids);
         $updated = 0;
 
@@ -82,7 +83,7 @@ class PauperLegalityService
             }
 
             $updated += DB::table('deck_cards')
-                ->where('scryfall_id', $id)
+                ->where('scryfall_id', $id)->where('board', '!=', DeckCard::BOARD_TOKEN)
                 ->where(fn ($query) => $query->whereNull('pauper_legality')->orWhere('pauper_legality', '!=', $card['pauper_legality']))
                 ->update(['pauper_legality' => $card['pauper_legality']]);
         }
@@ -91,7 +92,7 @@ class PauperLegalityService
             'checked' => count($ids),
             'found' => count($cards),
             'updated' => $updated,
-            'pending' => DeckCard::query()->whereNull('pauper_legality')->count(),
+            'pending' => DeckCard::query()->whereNull('pauper_legality')->where('board', '!=', DeckCard::BOARD_TOKEN)->count(),
         ];
     }
 }

@@ -11,7 +11,9 @@ class DeckCard extends Model
     public const BOARD_MAIN = 'main';
     public const BOARD_SIDE = 'side';
     public const BOARD_COMMANDER = 'commander';
-    public const BOARDS = [self::BOARD_COMMANDER, self::BOARD_MAIN, self::BOARD_SIDE];
+    /** Seção Tokens: só tokens e emblemas, fora da contagem do deck (ver Deck::cards()). */
+    public const BOARD_TOKEN = 'token';
+    public const BOARDS = [self::BOARD_COMMANDER, self::BOARD_MAIN, self::BOARD_SIDE, self::BOARD_TOKEN];
 
     /** Dois no máximo: comandante e parceiro (ou Background). */
     public const MAX_COMMANDERS = 2;
@@ -26,11 +28,11 @@ class DeckCard extends Model
     protected $attributes = ['foil' => false];
 
     protected $fillable = [
-        'scryfall_id', 'board', 'foil', 'quantity', 'name', 'mana_cost', 'cmc', 'type_line',
-        'color_identity', 'rarity', 'pauper_legality', 'set_code', 'image_url', 'art_url',
+        'scryfall_id', 'board', 'foil', 'quantity', 'name', 'mana_cost', 'cmc', 'type_line', 'power_toughness',
+        'color_identity', 'rarity', 'pauper_legality', 'set_code', 'image_url', 'art_url', 'tokens',
     ];
 
-    protected function casts(): array { return ['quantity' => 'integer', 'cmc' => 'float', 'foil' => 'boolean']; }
+    protected function casts(): array { return ['quantity' => 'integer', 'cmc' => 'float', 'foil' => 'boolean', 'tokens' => 'array']; }
 
     protected static function booted(): void
     {
@@ -66,6 +68,12 @@ class DeckCard extends Model
     }
 
     public function canCommand(): bool { return self::typeCanCommand($this->type_line); }
+
+    /** Token ou emblema pela linha de tipo ("Token Creature — Goblin", "Emblem — Elspeth"). */
+    public static function typeIsToken(?string $type): bool
+    {
+        return (bool) preg_match('/\b(Token|Emblem)\b/', (string) $type);
+    }
 
     /** Nome curto para botões: "Atraxa, Praetors' Voice" vira "Atraxa". */
     public function shortName(): string { return Str::before($this->faceNames()[0] ?? $this->name, ','); }

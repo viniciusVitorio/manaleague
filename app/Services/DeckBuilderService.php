@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Deck;
 use App\Models\DeckCard;
+use App\Services\Decks\DeckTokenService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,22 +17,35 @@ class DeckBuilderService
     /** Cartas que podem ter qualquer numero de copias alem dos terrenos basicos. */
     private const UNLIMITED = ['Relentless Rats', 'Shadowborn Apostle', 'Rat Colony', 'Persistent Petitioners', 'Dragon\'s Approach', 'Seven Dwarves', 'Slime Against Humanity', 'Hare Apparent', 'Templar Knight', 'Cid, Timeless Artificer', 'Nazgûl'];
 
-    public function __construct(private readonly ScryfallClient $scryfall) {}
+    public function __construct(private readonly ScryfallClient $scryfall, private readonly DeckTokenService $tokens) {}
 
-    /** Adiciona (ou soma) uma carta usando dados oficiais do Scryfall. */
+    /**
+     * Adiciona (ou soma) uma carta usando dados oficiais do Scryfall. Token e emblema sempre vão para a seção Tokens;
+     * as outras cartas guardam os tokens que criam (consulta o Scryfall se $card ainda não trouxer "tokens").
+     */
     public function add(Deck $deck, array $card, int $quantity, string $board, bool $foil = false): DeckCard
     {
-        return DB::transaction(function () use ($deck, $card, $quantity, $board, $foil): DeckCard {
-            $existing = $deck->cards()->where('scryfall_id', $card['scryfall_id'])->where('board', $board)->where('foil', $foil)->lockForUpdate()->first();
+        $isToken = (bool) ($card['is_token'] ?? DeckCard::typeIsToken($card['type_line'] ?? null));
+        $board = $isToken ? DeckCard::BOARD_TOKEN : $board;
+        if (! $isToken && ! array_key_exists('tokens', $card)) {
+            $card = $this->tokens->attach([$card])[0];
+        }
+
+        return DB::transaction(function () use ($deck, $card, $quantity, $board, $foil, $isToken): DeckCard {
+            $existing = DeckCard::query()->where('deck_id', $deck->id)->where('scryfall_id', $card['scryfall_id'])->where('board', $board)->where('foil', $foil)->lockForUpdate()->first();
+            // Token não tem legalidade no deck (no Scryfall ele é "not_legal" em tudo) nem cria outros tokens aqui.
+            $data = $isToken ? ['pauper_legality' => null, 'tokens' => []] : ['tokens' => $card['tokens'] ?? null];
 
             if ($existing) {
-                // Aproveita a consulta ao Scryfall para atualizar a legalidade no Pauper (pode ter mudado).
+                // Aproveita a consulta ao Scryfall para atualizar a legalidade no Pauper (pode ter mudado) e os tokens.
                 $existing->update(['quantity' => min(self::MAX_COPIES, $existing->quantity + $quantity)]
-                    + (isset($card['pauper_legality']) ? ['pauper_legality' => $card['pauper_legality']] : []));
+                    + (! $isToken && isset($card['pauper_legality']) ? ['pauper_legality' => $card['pauper_legality']] : [])
+                    + array_filter($data, fn ($value) => $value !== null));
                 $result = $existing;
             } else {
                 $result = $deck->cards()->create([
-                    ...collect($card)->only(['scryfall_id', 'name', 'mana_cost', 'cmc', 'type_line', 'color_identity', 'rarity', 'pauper_legality', 'set_code', 'image_url', 'art_url'])->all(),
+                    ...collect($card)->only(['scryfall_id', 'name', 'mana_cost', 'cmc', 'type_line', 'power_toughness', 'color_identity', 'rarity', 'pauper_legality', 'set_code', 'image_url', 'art_url'])->all(),
+                    ...$data,
                     'board' => $board,
                     'foil' => $foil,
                     'quantity' => min(self::MAX_COPIES, $quantity),
@@ -52,7 +66,7 @@ class DeckBuilderService
      */
     public function move(Deck $deck, DeckCard $card, string $board, int $copies): int
     {
-        if ($card->board === $board || $card->board === DeckCard::BOARD_COMMANDER) return 0;
+        if ($card->board === $board || in_array($card->board, [DeckCard::BOARD_COMMANDER, DeckCard::BOARD_TOKEN], true)) return 0;
 
         return DB::transaction(function () use ($deck, $card, $board, $copies): int {
             $card = DeckCard::query()->lockForUpdate()->findOrFail($card->id);
@@ -150,11 +164,13 @@ class DeckBuilderService
         if ($parsed === []) return ['added' => 0, 'missing' => []];
 
         $lookup = $this->scryfall->collection($parsed);
+        $lookup['found'] = $this->tokens->attach($lookup['found']);
         $missing = [];
         $added = 0;
 
         DB::transaction(function () use ($deck, $parsed, $lookup, $replace, &$missing, &$added): void {
             if ($replace) {
+                // Só as cartas: os tokens marcados pelo dono continuam (a lista colada costuma não trazer tokens).
                 $deck->cards()->delete(); // em massa, sem eventos: marca a data da lista aqui
                 Deck::touchList($deck->id);
             }
@@ -196,6 +212,7 @@ class DeckBuilderService
             if (in_array($header, ['deck', 'main', 'mainboard', 'maindeck'], true)) { $board = DeckCard::BOARD_MAIN; continue; }
             if (in_array($header, ['sideboard', 'side', 'sb'], true)) { $board = DeckCard::BOARD_SIDE; continue; }
             if (in_array($header, ['commander', 'comandante'], true)) { $board = DeckCard::BOARD_COMMANDER; continue; }
+            if (in_array($header, ['tokens', 'token', 'fichas'], true)) { $board = DeckCard::BOARD_TOKEN; continue; }
             if (in_array($header, ['companion', 'maybeboard', 'considering'], true)) { $board = 'skip'; continue; }
 
             if (! preg_match('/^(?:(SB:)\s*)?(\d{1,3})\s*x?\s+(.+)$/i', $line, $match)) {
@@ -241,6 +258,7 @@ class DeckBuilderService
     public function summary(Deck $deck): array
     {
         $cards = $deck->cards()->get();
+        $tokens = $this->tokens->rows($cards, $deck->tokenCards()->get());
         $playable = $cards->whereIn('board', [DeckCard::BOARD_MAIN, DeckCard::BOARD_COMMANDER]);
         $nonLand = $playable->reject(fn (DeckCard $card) => $card->isLand());
 
@@ -266,6 +284,7 @@ class DeckBuilderService
             'commander_candidates' => $this->commanderCandidates($deck, $cards),
             'groups' => $groups,
             'sideboard' => $cards->where('board', DeckCard::BOARD_SIDE)->values(),
+            'tokens' => $tokens,
             'cover' => $this->coverFor($deck, $cards),
             'cover_card_id' => $cards->firstWhere('id', $deck->cover_card_id)?->art_url ? $deck->cover_card_id : null,
             'cover_options' => $cards->filter(fn (DeckCard $card) => filled($card->art_url))->unique('scryfall_id')
