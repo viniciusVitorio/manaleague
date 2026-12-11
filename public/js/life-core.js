@@ -19,7 +19,8 @@
     }
 
     function create(cfg) {
-        return { game: 1, wins: cfg.players.map(() => 0), winners: [], elim: [], players: freshPlayers(cfg), finished: false, undo: [], roll: null, submitted: null };
+        // arts: arte de comandante escolhida na mesa, por lugar (fora de players: não zera com reinício, game novo nem desfazer).
+        return { game: 1, wins: cfg.players.map(() => 0), winners: [], elim: [], players: freshPlayers(cfg), finished: false, undo: [], roll: null, submitted: null, arts: {} };
     }
 
     function snapshot(s) {
@@ -84,9 +85,25 @@
                 snapshot(s);
                 s.players = s.players.map((pl) => ({ life: cfg.startingLife, poison: 0, cmd: {}, tax: 0, out: pl.out }));
                 return true;
-            case 'reset_all':
-                Object.assign(s, create(cfg));
+            case 'reset_all': {
+                const arts = s.arts || {};
+                Object.assign(s, create(cfg), { arts });
                 return true;
+            }
+            case 'art': {
+                // Arte do comandante no fundo do lugar: url escolhida, '' = sem arte, null = volta para a padrão (preferências).
+                if (!Number.isInteger(op.seat) || op.seat < 0 || op.seat >= cfg.players.length) return false;
+                s.arts = s.arts || {};
+                const cur = s.arts[op.seat];
+                if (op.url === null || op.url === undefined) {
+                    if (!cur) return false;
+                    delete s.arts[op.seat];
+                    return true;
+                }
+                if (cur && cur.url === op.url && cur.name === (op.name ?? null)) return false;
+                s.arts[op.seat] = { url: op.url, name: op.name ?? null };
+                return true;
+            }
             case 'end_early':
                 if (isPod || s.finished || op.game !== s.game || s.wins.reduce((a, b) => a + b, 0) === 0) return false;
                 snapshot(s);

@@ -19,7 +19,8 @@ class Authenticate extends BaseAuthenticate
                 abort(403, 'Confirme seu e-mail para continuar.');
             }
 
-            return redirect()->route('verification.notice');
+            // Guarda a página que a pessoa queria (ex.: o link de uma mesa): depois de confirmar o e-mail ela volta para lá.
+            return $request->isMethod('GET') ? redirect()->guest(route('verification.notice')) : redirect()->route('verification.notice');
         }
 
         return $next($request);

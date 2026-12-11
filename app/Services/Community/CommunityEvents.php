@@ -179,6 +179,27 @@ class CommunityEvents
         }
     }
 
+    /** Resultado da mesa lançado (já vale): avisa os outros jogadores com a posição de cada um. */
+    public function podFinished(\App\Models\CasualPod $pod, User $actor): void
+    {
+        $pod->loadMissing('players');
+        $winner = $pod->players->first(fn ($p) => $pod->placeOf($p->id) === 1);
+        foreach ($pod->players as $profile) {
+            $user = $this->account($profile);
+            if ($user && $user->id !== $actor->id) {
+                $place = $pod->placeOf($profile->id);
+                $title = $place === 1 ? "Você venceu a mesa {$pod->format}!" : "{$winner?->nickname} venceu a mesa {$pod->format} · você ficou em {$place}º";
+                $this->notifications->send($user, 'challenge.update', $title, $this->podPath($pod), "pod:{$pod->id}:result:user:{$user->id}", ['pod_id' => $pod->id]);
+            }
+        }
+    }
+
+    /** Caminho relativo (o sino só aceita links do próprio site). */
+    private function podPath(\App\Models\CasualPod $pod): string
+    {
+        return $pod->isOpen() ? '/challenges#mesa-'.$pod->id : '/me/matches/pod/'.$pod->id;
+    }
+
     /** Placar casual confirmado sozinho depois de Challenge::CONFIRM_DAYS dias sem resposta: avisa os dois e vai para o feed. */
     public function challengeAutoConfirmed(Challenge $challenge): void
     {

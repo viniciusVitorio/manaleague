@@ -31,6 +31,41 @@ class LifeColorPreferenceTest extends TestCase
         $this->assertNull($ana->fresh()->life_color);
     }
 
+    public function test_player_picks_a_commander_art_and_it_shows_behind_their_seat_in_commander_counters(): void
+    {
+        [$ana, $bia] = $this->friends();
+        $id = 'ab000000-0000-0000-0000-000000000000';
+        $art = 'https://cards.scryfall.io/art_crop/front/a/b/'.$id.'.jpg?1700000000';
+        \Illuminate\Support\Facades\Http::fake(['api.scryfall.com/cards/'.$id => \Illuminate\Support\Facades\Http::response([
+            'id' => $id, 'name' => "Atraxa, Praetors' Voice", 'type_line' => 'Legendary Creature', 'legalities' => ['commander' => 'legal'],
+            'image_uris' => ['normal' => 'https://cards.scryfall.io/normal/front/a/b/'.$id.'.jpg?1700000000', 'art_crop' => $art],
+        ])]);
+
+        $this->actingAs($ana)->get(route('profiles.edit'))->assertOk()->assertSee('Arte de comandante no contador');
+        $this->patch(route('preferences.update'), ['theme' => 'dark', 'life_art_id' => $id])->assertSessionHasNoErrors();
+        $this->assertSame(['scryfall_id' => $id, 'name' => "Atraxa, Praetors' Voice", 'url' => $art], $ana->fresh()->life_art);
+        $this->get(route('profiles.edit'))->assertSee("Atraxa, Praetors&#039; Voice", false);
+
+        // Mesa Commander: a arte vai para o lugar dela. Duelo de 20 de vida: não (lá o fundo continua a cor).
+        $pod = app(\App\Services\CasualPodService::class)->create($ana, 'Commander');
+        app(\App\Services\CasualPodService::class)->join($pod, $bia);
+        app(\App\Services\CasualPodService::class)->join($pod, User::factory()->create());
+        app(\App\Services\CasualPodService::class)->start($pod, $ana);
+        $players = $this->config($this->actingAs($bia)->get(route('life.pod', $pod)))['players'];
+        $this->assertSame([['url' => $art, 'name' => "Atraxa, Praetors' Voice"], null, null], array_column($players, 'art'));
+        $duel = $this->config($this->actingAs($bia)->get(route('life.challenge', $this->acceptedChallenge($ana, $bia))))['players'];
+        $this->assertSame([null, null], array_column($duel, 'art'));
+
+        // Tirar a arte; id que não é carta do Scryfall não salva.
+        $this->actingAs($ana)->patch(route('preferences.update'), ['theme' => 'dark', 'life_art_id' => 'none']);
+        $this->assertNull($ana->fresh()->life_art);
+        $this->patch(route('preferences.update'), ['theme' => 'dark', 'life_art_id' => 'nao-e-uuid'])->assertSessionHasErrors('life_art_id');
+        // Sem o campo (formulário antigo), a arte salva fica como está.
+        $ana->forceFill(['life_art' => ['scryfall_id' => $id, 'name' => 'Atraxa', 'url' => $art]])->save();
+        $this->patch(route('preferences.update'), ['theme' => 'dark']);
+        $this->assertSame('Atraxa', $ana->fresh()->life_art['name']);
+    }
+
     public function test_only_colors_from_the_palette_are_accepted(): void
     {
         $ana = User::factory()->create();

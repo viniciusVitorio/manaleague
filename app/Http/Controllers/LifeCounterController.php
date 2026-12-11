@@ -37,6 +37,11 @@ class LifeCounterController extends Controller
         return $this->render($this->service->forChallenge($challenge, $request->user()));
     }
 
+    public function pod(Request $request, \App\Models\CasualPod $pod)
+    {
+        return $this->render($this->service->forPod($pod, $request->user()));
+    }
+
     /** Gráfico da partida. Quem não pode ver a partida (ou partida sem histórico) recebe 404. */
     public function showLog(Request $request, LifeLogService $logs, string $type, int $id)
     {

@@ -36,8 +36,12 @@ class ChallengeController extends Controller
         $open = $open->map(fn (Challenge $c) => $rows[$c->id])->sortByDesc('needs_me')->values();
         $rivals = $this->rivals($request);
         $hasFriends = $this->friends($request)->isNotEmpty();
+        // Mesas Commander casuais em andamento ficam junto com os desafios, o que precisa de você primeiro.
+        $pods = app(\App\Services\CasualPodService::class);
+        $openPods = $pods->rows($request->user(), $pods->query($request->user())->whereIn('status', \App\Models\CasualPod::OPEN)->get())
+            ->sortByDesc('needs_me')->values();
 
-        return view('challenges.index', compact('open', 'rivals', 'hasFriends'));
+        return view('challenges.index', compact('open', 'rivals', 'hasFriends', 'openPods'));
     }
 
     public function create(Request $request)

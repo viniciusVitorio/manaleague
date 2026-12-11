@@ -89,6 +89,27 @@ class LifeTableSyncTest extends TestCase
         $this->assertSame(['type' => 'loss', 'seat' => 1, 'game' => 1], LifeOp::sole()->op);
     }
 
+    public function test_commander_art_moves_only_accept_scryfall_art(): void
+    {
+        [$a, , , $table] = $this->tableFor();
+        $art = 'https://cards.scryfall.io/art_crop/front/a/b/ab000000-0000-0000-0000-000000000000.jpg?1700000000';
+
+        $this->ops($a, $table, 0, [['id' => 'art-00001', 'type' => 'art', 'seat' => 1, 'url' => $art, 'name' => 'Atraxa, Praetors\' Voice', 'life' => 9]])->assertOk();
+        $this->assertSame(['type' => 'art', 'seat' => 1, 'url' => $art, 'name' => 'Atraxa, Praetors\' Voice'], LifeOp::sole()->op);
+        $this->ops($a, $table, 1, [['id' => 'art-00002', 'type' => 'art', 'seat' => 0, 'url' => '', 'name' => null]])->assertOk();
+        $this->ops($a, $table, 2, [['id' => 'art-00003', 'type' => 'art', 'seat' => 0, 'url' => null]])->assertOk();
+        $this->assertSame(['type' => 'art', 'seat' => 0, 'url' => null, 'name' => null], LifeOp::where('seq', 3)->sole()->op);
+        foreach ([
+            ['id' => 'art-bad01', 'type' => 'art', 'seat' => 1, 'url' => 'https://evil.example/x.jpg', 'name' => 'X'],
+            ['id' => 'art-bad02', 'type' => 'art', 'seat' => 1, 'url' => 'javascript:alert(1)', 'name' => 'X'],
+            ['id' => 'art-bad03', 'type' => 'art', 'seat' => 1, 'url' => $art.'") ; background:url(x', 'name' => 'X'],
+            ['id' => 'art-bad04', 'type' => 'art', 'seat' => 5, 'url' => $art, 'name' => 'X'],
+            ['id' => 'art-bad05', 'type' => 'art', 'seat' => 1, 'url' => $art, 'name' => str_repeat('a', 200)],
+        ] as $op) {
+            $this->ops($a, $table, 3, [$op])->assertUnprocessable()->assertJsonValidationErrors('ops');
+        }
+    }
+
     public function test_commander_tax_moves_are_recorded_with_only_their_fields(): void
     {
         [$a, , , $table] = $this->tableFor();

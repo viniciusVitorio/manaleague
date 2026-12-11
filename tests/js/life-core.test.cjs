@@ -248,4 +248,33 @@ require('node:test')('a mesa compartilhada alimenta o histórico de vida: toques
     assert.equal(s.players[0].tax, 0);
 }
 
+// Arte do comandante no fundo: por lugar, sobrevive a reinício, fim de game, novo jogo e desfazer.
+// url = escolhida; '' = sem arte; null = volta para a arte padrão das preferências (some do mapa).
+{
+    const art = 'https://cards.scryfall.io/art_crop/front/a/b/ab000000-0000-0000-0000-000000000000.jpg?1';
+    const s = LifeCore.create(pod);
+    assert.deepEqual(plain(s.arts), {});
+    assert.equal(LifeCore.apply(s, { id: 'a1', op: { type: 'art', seat: 1, url: art, name: 'Atraxa' } }, pod), true);
+    assert.deepEqual(plain(s.arts), { 1: { url: art, name: 'Atraxa' } });
+    assert.equal(LifeCore.apply(s, { id: 'a2', op: { type: 'art', seat: 1, url: art, name: 'Atraxa' } }, pod), false);
+    LifeCore.apply(s, { id: 'a3', op: { type: 'art', seat: 2, url: '', name: null } }, pod);
+    assert.deepEqual(plain(s.arts[2]), { url: '', name: null });
+    LifeCore.apply(s, { id: 'r1', op: { type: 'reset_game', game: 1 } }, pod);
+    LifeCore.apply(s, { id: 'l1', op: { type: 'life', seat: 0, d: -40 } }, pod);
+    LifeCore.apply(s, { id: 'l2', op: { type: 'loss', seat: 0, game: 1 } }, pod);
+    LifeCore.apply(s, { id: 'u1', op: { type: 'undo', depth: 2 } }, pod);
+    assert.equal(s.arts[1].name, 'Atraxa');
+    LifeCore.apply(s, { id: 'ra', op: { type: 'reset_all' } }, pod);
+    assert.equal(s.arts[1].name, 'Atraxa');
+    LifeCore.apply(s, { id: 'a4', op: { type: 'art', seat: 1, url: null, name: null } }, pod);
+    assert.equal(1 in s.arts, false);
+    assert.equal(LifeCore.apply(s, { id: 'a5', op: { type: 'art', seat: 9, url: art, name: 'X' } }, pod), false);
+    // Duelo também troca de game sem perder a arte.
+    const d = LifeCore.create(duel);
+    LifeCore.apply(d, { id: 'd1', op: { type: 'art', seat: 0, url: art, name: 'Atraxa' } }, duel);
+    LifeCore.apply(d, { id: 'd2', op: { type: 'loss', seat: 1, game: 1 } }, duel);
+    assert.equal(d.game, 2);
+    assert.equal(d.arts[0].name, 'Atraxa');
+}
+
 console.log('life-core: ok');

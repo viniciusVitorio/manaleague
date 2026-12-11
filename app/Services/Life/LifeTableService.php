@@ -32,7 +32,10 @@ class LifeTableService
 
     public const MAX_OPS_PER_TABLE = 5000;
 
-    private const TYPES = ['life', 'poison', 'cmd', 'tax', 'loss', 'undo', 'reset_game', 'reset_all', 'end_early', 'roll', 'submitted'];
+    /** Recorte de arte de carta no Scryfall (art_crop), como o ScryfallClient devolve. */
+    public const ART_URL = '#^https://cards\.scryfall\.io/art_crop/[a-z]+/[0-9a-f]/[0-9a-f]/[0-9a-f-]{36}\.(jpg|png)(\?[0-9]+)?$#';
+
+    private const TYPES = ['life', 'poison', 'cmd', 'tax', 'loss', 'undo', 'reset_game', 'reset_all', 'end_early', 'roll', 'submitted', 'art'];
 
     public function __construct(private readonly RealtimeService $realtime) {}
 
@@ -55,6 +58,7 @@ class LifeTableService
             LifeTable::KIND_TOURNAMENT => $this->allowsTournament($user, GameMatch::find($table->subject_id)),
             LifeTable::KIND_RANKED => (bool) RankedMatch::with(['playerOne', 'playerTwo'])->find($table->subject_id)?->involvesUser($user),
             LifeTable::KIND_CHALLENGE => (bool) Challenge::with(['challenger', 'opponent'])->find($table->subject_id)?->involves($user),
+            LifeTable::KIND_POD => (bool) \App\Models\CasualPod::with('players')->find($table->subject_id)?->involves($user),
             default => false,
         };
     }
@@ -158,6 +162,7 @@ class LifeTableService
             'undo' => ['depth' => $int('depth', 1, 99)],
             'reset_game', 'end_early' => ['game' => $int('game', 1, 99)],
             'roll' => ['rolls' => $this->rolls($raw['rolls'] ?? null, $seats)],
+            'art' => ['seat' => $seat()] + $this->art($raw),
             default => [],
         };
         if ($type === 'cmd') {
@@ -168,6 +173,22 @@ class LifeTableService
         }
 
         return ['id' => $id, 'type' => $type] + $op;
+    }
+
+    /**
+     * Arte do comandante: só recortes de arte do Scryfall (o mesmo domínio que a CSP libera para imagens), nome curto.
+     * url '' = sem arte; null = volta para a arte padrão de quem senta ali.
+     *
+     * @return array{url: string|null, name: string|null}
+     */
+    private function art(array $raw): array
+    {
+        $url = $raw['url'] ?? null;
+        $name = $raw['name'] ?? null;
+        $this->require($url === null || $url === '' || (is_string($url) && preg_match(self::ART_URL, $url) === 1), 'ops', 'Arte inválida.');
+        $this->require($name === null || (is_string($name) && mb_strlen($name) <= 150), 'ops', 'Nome de carta inválido.');
+
+        return ['url' => $url, 'name' => $url ? $name : null];
     }
 
     /** @return array<string, int> d20 de cada lugar (o sorteio e feito num celular e repassado igual para todos) */
