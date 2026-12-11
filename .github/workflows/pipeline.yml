@@ -275,6 +275,30 @@ jobs:
             tar -tzf /tmp/release.tar.gz | grep -qxF "$file" || { echo "Pacote sem $file" >&2; exit 1; }
           done
           if tar -tzf /tmp/release.tar.gz | grep -qE '^\./(vendor|terraform)/'; then echo "Pacote com vendor/ ou terraform/ da raiz" >&2; exit 1; fi
+      - name: Free disk space on EC2
+        if: github.event_name == 'push'
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        # Cada deploy deixa uma pasta em releases/ e uma imagem do app (~centenas de MB) e nada era apagado: o disco
+        # encheu e o scp passou a falhar ("write remote ... Failure"). Antes de enviar: tira pacotes de envios que
+        # falharam, mantem so as 3 releases mais novas (alem da current) e apaga imagens sem container com mais de 48h
+        # (a imagem em uso nunca sai, e a do deploy anterior fica para rollback rapido).
+        run: |
+          ssh -i ~/.ssh/manaleague "$EC2_USER@$EC2_HOST" 'bash -s' <<'REMOTE'
+          set -uo pipefail
+          df -h / /tmp || true
+          rm -f /tmp/release.tar.gz /tmp/app.tar.gz /tmp/app.tar.gz.sha256 /tmp/deploy.env
+          current=$(readlink -f /opt/manaleague/current || true)
+          if [ -d /opt/manaleague/releases ]; then
+            ls -1dt /opt/manaleague/releases/*/ 2>/dev/null | sed 's#/$##' | tail -n +4 | while read -r dir; do
+              [ "$dir" = "$current" ] || sudo rm -rf -- "$dir"
+            done
+          fi
+          sudo docker image prune -af --filter "until=48h" >/dev/null 2>&1 || true
+          sudo docker builder prune -af >/dev/null 2>&1 || true
+          df -h / /tmp || true
+          REMOTE
       - name: Upload release
         if: github.event_name == 'push'
         env:
