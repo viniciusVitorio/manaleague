@@ -216,10 +216,22 @@
         return state.wins[0] === state.wins[1] ? null : (state.wins[0] > state.wins[1] ? 0 : 1);
     }
 
+    // Arte do comandante no fundo do lugar (Commander/Brawl): a escolhida na mesa ou, sem escolha, a das preferências.
+    function artOf(i) {
+        if (!cfg.commanderArt) return null;
+        const chosen = (state.arts || {})[i];
+        if (chosen) return chosen.url ? chosen : null;
+        return cfg.players[i].art || null;
+    }
+
     function render() {
         const champion = seriesWinner();
         cfg.players.forEach((_, i) => {
             const p = state.players[i], ui = panels[i];
+            const art = artOf(i);
+            ui.panel.style.setProperty('--art', art ? 'url("' + art.url + '")' : 'none');
+            ui.seat.classList.toggle('has-art', !!art);
+            ui.seat.classList.toggle('is-light', !art && isLight(colorOf(i)));
             ui.seat.classList.toggle('is-winner', champion === i);
             ui.total.textContent = String(p.life);
             ui.seat.classList.toggle('is-out', !!p.out);
@@ -521,13 +533,19 @@
         if (isPod) {
             title = 'Mesa encerrada';
             text = cfg.submit ? 'Confira as posições e lance o resultado.' : (cfg.type === 'quick' ? 'Boa partida!' : 'Só o organizador lança as posições. Mostre esta tela para ele.');
+            // Mesa Commander casual: o resultado lançado já vale, ninguém confirma depois.
+            if (cfg.type === 'pod' && !sentByOther) text = 'Confira as posições e lance o resultado. Ele vale na hora para a mesa toda.';
         } else {
             const [a, b] = state.wins;
             title = 'Fim da partida';
             text = a === b ? 'Empate na série.' : name(a > b ? 0 : 1) + ' venceu a série.';
             if (cfg.submit && cfg.submit.kind !== 'tournament_admin' && !sentByOther) text += ' O adversário confirma o placar depois.';
         }
-        if (sentByOther) {
+        if (sentByOther && cfg.type === 'pod') {
+            // Mesa casual: o resultado lançado no outro celular já está valendo.
+            text = submitterName() + ' lançou o resultado. Ele já está valendo.';
+            actions.push({ label: 'Ver resultado', cls: 'primary', href: cfg.resultUrl });
+        } else if (sentByOther) {
             // O outro celular já enviou: aqui só falta conferir e confirmar na página da partida.
             text += ' ' + submitterName() + ' enviou o resultado. Confira e confirme na partida.';
             actions.push({ label: 'Ver e confirmar', cls: 'primary', href: cfg.resultUrl });
@@ -687,6 +705,17 @@
         close.addEventListener('click', () => { tray.hidden = true; tray.refresh = null; });
         tray.append(close, el('h3', '', 'Contadores de ' + name(i)));
         const values = [];
+        if (cfg.commanderArt && cfg.cardSearchUrl) {
+            const line = el('div', 'life-tray-art');
+            const label = el('span', '', '');
+            const change = button('life-tray-btn', 'Trocar arte', 'Trocar a arte de fundo de ' + name(i));
+            change.addEventListener('click', () => openArtSearch(i));
+            line.append(label, change);
+            tray.append(line);
+            const paint = () => { label.textContent = '🖼 ' + (artOf(i) ? artOf(i).name || 'Arte escolhida' : 'Sem arte (cor)'); };
+            paint();
+            values.push(paint);
+        }
         const row = (label, get, op, limit, note) => {
             const line = el('div', 'life-tray-row');
             const val = el('b', '', get());
@@ -717,6 +746,61 @@
         // Atualiza os números quando a jogada vem do outro celular com a bandeja aberta.
         tray.refresh = () => values.forEach((fn) => fn());
         tray.hidden = false;
+    }
+
+    // Busca de carta para a arte de fundo (dentro da bandeja do lugar). A escolha vale só para esta mesa e aparece em
+    // todos os celulares; a arte padrão de cada um fica nas Preferências do perfil.
+    function openArtSearch(i) {
+        const tray = panels[i].tray;
+        tray.textContent = '';
+        tray.refresh = null;
+        const close = button('life-tray-close', '✕', 'Fechar');
+        close.addEventListener('click', () => { tray.hidden = true; });
+        const input = el('input', 'life-art-search');
+        input.type = 'search';
+        input.placeholder = 'Buscar comandante…';
+        input.setAttribute('aria-label', 'Buscar carta');
+        input.autocomplete = 'off';
+        const results = el('div', 'life-art-results');
+        const actions = el('div', 'life-art-actions');
+        const pickArt = (url, nm) => { act({ type: 'art', seat: i, url, name: nm }); openTray(i); };
+        const back = button('life-tray-btn', 'Voltar');
+        back.addEventListener('click', () => openTray(i));
+        const none = button('life-tray-btn', 'Sem arte');
+        none.addEventListener('click', () => pickArt('', null));
+        actions.append(back, none);
+        if (cfg.players[i].art) {
+            const pref = button('life-tray-btn', 'Usar a padrão (' + cfg.players[i].art.name + ')');
+            pref.addEventListener('click', () => pickArt(null, null));
+            actions.append(pref);
+        }
+        tray.append(close, el('h3', '', 'Arte de ' + name(i)), input, results, actions);
+        let timer = null, seq = 0;
+        input.addEventListener('input', () => {
+            clearTimeout(timer);
+            const q = input.value.trim();
+            if (q.length < 2) { results.textContent = ''; return; }
+            timer = setTimeout(async () => {
+                const mine = ++seq;
+                try {
+                    const res = await fetch(cfg.cardSearchUrl + '?q=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                    const data = res.ok ? await res.json() : { data: [] };
+                    if (mine !== seq) return;
+                    results.textContent = '';
+                    (data.data || []).filter((c) => c.art_url && !c.is_token).slice(0, 8).forEach((card) => {
+                        const b = button('life-art-card', '', 'Usar a arte de ' + card.name);
+                        const thumb = el('span', 'life-art-thumb');
+                        thumb.style.backgroundImage = 'url("' + card.art_url + '")';
+                        b.append(thumb, el('span', '', card.name));
+                        b.addEventListener('click', () => pickArt(card.art_url, card.name));
+                        results.append(b);
+                    });
+                    if (!results.children.length) results.append(el('p', 'life-muted', 'Nenhuma carta encontrada.'));
+                } catch (e) { results.textContent = ''; results.append(el('p', 'life-muted', 'Sem conexão para buscar cartas.')); }
+            }, 300);
+        });
+        tray.hidden = false;
+        input.focus();
     }
 
     // ---------- histórico de vida (gráfico da partida) ----------

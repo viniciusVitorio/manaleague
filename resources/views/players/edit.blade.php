@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-@push('head')<script src="{{ \App\Support\VersionedAsset::url('js/emoji-input.js') }}" defer></script><script src="{{ \App\Support\VersionedAsset::url('js/crop-core.js') }}" defer></script><script src="{{ \App\Support\VersionedAsset::url('js/image-crop.js') }}" defer></script>@endpush
+@push('head')<script src="{{ \App\Support\VersionedAsset::url('js/emoji-input.js') }}" defer></script><script src="{{ \App\Support\VersionedAsset::url('js/crop-core.js') }}" defer></script><script src="{{ \App\Support\VersionedAsset::url('js/image-crop.js') }}" defer></script><script src="{{ \App\Support\VersionedAsset::url('js/art-picker.js') }}" defer></script>@endpush
 @php($me = auth()->user())
 <header class="hero compact"><div><a class="back-link" href="{{ route('profiles.index') }}">← Meu perfil</a><span class="eyebrow">Configurações</span><h1>Editar perfil</h1><p>Gerencie sua identidade, sua senha e suas preferências.</p></div></header>
 
@@ -109,6 +109,19 @@
                             <label class="life-color-option" title="{{ $colorName }}"><input type="radio" name="life_color" value="{{ $hex }}" @checked(\App\Support\LifeColor::of($me) === $hex)><span class="life-color-dot" style="--c: {{ $hex }}" aria-hidden="true"></span><span class="sr-only">{{ $colorName }}</span></label>
                         @endforeach
                     </div>
+                </fieldset>
+                <fieldset class="pref-group" data-art-picker data-search-url="{{ route('cards.search') }}">
+                    <legend>Arte de comandante no contador</legend>
+                    <p class="muted small-note">Nas mesas de Commander e Brawl, a arte desta carta aparece no fundo do seu lado (no lugar da cor). Na mesa dá para trocar só para aquela partida.</p>
+                    @php($art = is_array($me->life_art) ? $me->life_art : null)
+                    <input type="hidden" name="life_art_id" value="" data-art-id>
+                    <div class="art-pick-current" data-art-current>
+                        <span class="art-pick-thumb" data-art-thumb @if($art) style="background-image:url('{{ $art['url'] }}')" @endif aria-hidden="true"></span>
+                        <span class="art-pick-name" data-art-name>{{ $art['name'] ?? 'Nenhuma (fica a cor)' }}</span>
+                        <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" data-art-clear @if(! $art) hidden @endif>Tirar</button>
+                    </div>
+                    <input type="search" class="art-pick-search" placeholder="Buscar comandante (ex.: Atraxa)" aria-label="Buscar carta para a arte" autocomplete="off" data-art-search>
+                    <ul class="art-pick-results" data-art-results hidden></ul>
                 </fieldset>
                 <fieldset class="pref-group">
                     <legend>Decks</legend>

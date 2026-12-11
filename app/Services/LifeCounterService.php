@@ -164,11 +164,38 @@ class LifeCounterService
         ], $user);
     }
 
-    /** Um lugar na mesa: id, nome e a cor que o dono da conta escolheu nas preferências (null = automática). */
+    /** Mesa Commander casual: qualquer jogador lança as posições e o resultado já vale (sem confirmação). */
+    public function forPod(\App\Models\CasualPod $pod, User $user): array
+    {
+        $pod->loadMissing('players.account');
+        abort_unless($pod->involves($user), 403);
+        $mine = $pod->players->search(fn (PlayerProfile $p) => (int) $p->account_user_id === (int) $user->id);
+
+        return $this->config([
+            'open' => $pod->status === 'playing',
+            'mode' => 'pod',
+            'type' => 'pod',
+            'id' => $pod->id,
+            'title' => 'Mesa '.$pod->format,
+            'subtitle' => $pod->players->count().' jogadores · casual',
+            'format' => $pod->format,
+            'startingLife' => $this->startingLife($pod->format, true),
+            'players' => $pod->players->map(fn (PlayerProfile $p) => $this->seat($p->id, $p->displayName(), $p))->values()->all(),
+            'meIndex' => $mine === false ? 0 : $mine,
+            'submit' => ['kind' => 'pod', 'method' => 'POST', 'url' => route('pods.report', $pod)],
+            // Depois de lançar, a mesa já está no histórico (e sair sem lançar volta para Em andamento, na mesma tela).
+            'resultUrl' => $pod->status === 'lobby' ? route('pods.show', $pod) : route('matches.mine', ['tipo' => 'desafios']),
+        ], $user);
+    }
+
     /** Um lugar na mesa: id, nome, a cor que o dono da conta escolheu (null = automatica) e a conta (quem mandou cada jogada). */
     private function seat(?int $id, ?string $name, ?PlayerProfile $profile): array
     {
-        return ['id' => $id, 'name' => $name, 'color' => LifeColor::of($profile?->account), 'user' => $profile?->account_user_id];
+        $art = $profile?->account?->life_art;
+
+        return ['id' => $id, 'name' => $name, 'color' => LifeColor::of($profile?->account), 'user' => $profile?->account_user_id,
+            'art' => is_array($art) && is_string($art['url'] ?? null) && preg_match(LifeTableService::ART_URL, $art['url'])
+                ? ['url' => $art['url'], 'name' => (string) ($art['name'] ?? '')] : null];
     }
 
     private function config(array $config, User $user): array
@@ -185,6 +212,13 @@ class LifeCounterService
             'channel' => LiveChannels::life($table->id),
             'me' => $user->id,
         ] : null;
+
+        // Arte de comandante (preferência) só nos contadores de Commander/Brawl (vida 25+); nos outros o fundo continua a cor.
+        $config['commanderArt'] = $config['startingLife'] >= 25;
+        $config['cardSearchUrl'] = $config['commanderArt'] ? route('cards.search') : null;
+        if ($config['startingLife'] < 25) {
+            $config['players'] = array_map(fn (array $p) => ['art' => null] + $p, $config['players']);
+        }
 
         return $config + [
             'bestOf' => 1,

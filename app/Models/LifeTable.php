@@ -14,6 +14,8 @@ class LifeTable extends Model
 
     public const KIND_CHALLENGE = 'challenge';
 
+    public const KIND_POD = 'pod';
+
     protected $fillable = ['kind', 'subject_id', 'code', 'owner_id', 'seats', 'settings', 'seat_users', 'seq', 'last_activity_at'];
 
     protected function casts(): array

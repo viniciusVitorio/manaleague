@@ -6,29 +6,39 @@
 {{-- Desafios: o que está em andamento (com as ações no próprio cartão) e as rivalidades. O histórico das séries fica em
      Minhas partidas, junto com torneios e Ranked. --}}
 <header class="page-head">
-    <div><span class="eyebrow">Mesa casual</span><h1>Desafios</h1><p>Séries 1v1 contra amigos, casuais ou valendo ranque. O placar só conta depois que os dois confirmam. O histórico fica em <a class="challenge-history-link" href="{{ route('matches.mine', ['tipo' => 'desafios']) }}">Minhas partidas</a>.</p></div>
+    <div><span class="eyebrow">Mesa casual</span><h1>Desafios</h1><p>Séries 1v1 contra amigos, casuais ou valendo ranque, e mesas Commander de 3 a 6 jogadores. No desafio o placar só conta depois que o adversário confirma; na mesa Commander o resultado vale na hora. O histórico fica em <a class="challenge-history-link" href="{{ route('matches.mine', ['tipo' => 'desafios']) }}">Minhas partidas</a>.</p></div>
     <div class="page-head-actions">
+        <a class="ui-btn ui-btn-outline" href="{{ route('pods.create') }}"><x-icon name="users" />Mesa Commander</a>
         <a class="ui-btn ui-btn-primary" href="{{ route('challenges.create') }}"><x-icon name="swords" />Desafiar amigo</a>
     </div>
 </header>
 
 @include('partials.confirm-all')
 
-@if($open->isEmpty() && $rivals->isEmpty())
+@if($open->isEmpty() && $openPods->isEmpty() && $rivals->isEmpty())
     <x-ui.card>
         @if($hasFriends)
-            <x-ui.empty icon="swords" title="Nenhum desafio ainda." text="Chame um amigo para a primeira série. Quando os dois confirmarem o placar, a rivalidade aparece aqui." :href="route('challenges.create')" action="Desafiar amigo" />
+            <x-ui.empty icon="swords" title="Nenhum desafio ainda." text="Chame um amigo para a primeira série 1v1 ou abra uma mesa Commander com a galera. Os resultados ficam em Minhas partidas." :href="route('challenges.create')" action="Desafiar amigo" />
         @else
             <x-ui.empty icon="user-plus" title="Nenhum desafio ainda." text="Desafios são entre amigos com conta. Adicione alguém para mandar o primeiro convite." :href="route('friends.index')" action="Encontrar amigos" />
         @endif
     </x-ui.card>
 @else
-    <x-ui.card title="Em andamento" icon="clock" :meta="$open->count() ? $open->count().' '.($open->count() === 1 ? 'desafio' : 'desafios') : null" class="mm-section challenge-section">
+    @php($openCount = $open->count() + $openPods->count())
+    <x-ui.card title="Em andamento" icon="clock" :meta="$openCount ? $openCount.' '.($openCount === 1 ? 'partida' : 'partidas') : null" class="mm-section challenge-section">
+        @foreach($openPods->where('needs_me', true) as $row)
+            @include('pods.partials.open-pod', ['row' => $row])
+        @endforeach
         @forelse($open as $row)
             @include('challenges.partials.open-challenge', ['row' => $row])
         @empty
-            <p class="muted small-note">Nenhum desafio em andamento. Convites e séries esperando placar aparecem aqui.</p>
+            @if($openPods->isEmpty())
+                <p class="muted small-note">Nada em andamento. Convites, séries e mesas Commander esperando placar aparecem aqui.</p>
+            @endif
         @endforelse
+        @foreach($openPods->where('needs_me', false) as $row)
+            @include('pods.partials.open-pod', ['row' => $row])
+        @endforeach
     </x-ui.card>
 
     <x-ui.card title="Rivalidades" icon="users" :meta="$rivals->count() ? $rivals->count().' '.($rivals->count() === 1 ? 'rival' : 'rivais') : null" class="challenge-section" id="rivalidades">

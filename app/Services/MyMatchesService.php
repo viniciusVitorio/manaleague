@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * "Minhas partidas": tudo o que a conta jogou (torneio, desafio 1v1 casual/ranqueado e Ranked do matchmaking),
+ * "Minhas partidas": tudo o que a conta jogou (torneio, desafio 1v1 casual/ranqueado, mesa Commander casual e Ranked do matchmaking),
  * sempre do ponto de vista de quem ve (voce a esquerda, placar seu–dele). "Em andamento" traz o que precisa
  * de voce primeiro; o historico e uma linha do tempo unica (ou, no filtro Torneios, agrupado por torneio).
  */
@@ -58,8 +58,13 @@ class MyMatchesService
             'detailUrl' => in_array($r['challenge']->status, ['pending', 'accepted'], true) ? null : route('matches.detail', ['challenge', $r['challenge']->id]),
         ]));
 
+        // Mesas Commander casuais (sem torneio): ficam junto dos desafios.
+        $podService = app(CasualPodService::class);
+        $pods = $podService->rows($user, $podService->query($user)->get());
+        $challenges = $challenges->concat($pods);
+
         // Ranked: desafios ranqueados, torneios ranqueados e (legado) partidas do matchmaking.
-        $ranked = collect()->concat($challenges->filter(fn (array $r) => $r['challenge']->is_ranked))
+        $ranked = collect()->concat($challenges->filter(fn (array $r) => $r['kind'] === 'challenge' && $r['challenge']->is_ranked))
             ->concat($tournament->filter(fn (array $r) => (bool) $r['tournament']->ranked))
             ->concat($matchmaking = $this->rankedRows($user));
 

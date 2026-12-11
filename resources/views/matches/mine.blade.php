@@ -16,6 +16,7 @@
         </p>
     </div>
     <div class="page-head-actions">
+        <a class="ui-btn ui-btn-outline" href="{{ route('pods.create') }}"><x-icon name="users" />Mesa Commander</a>
         <a class="ui-btn ui-btn-outline" href="{{ route('challenges.create') }}"><x-icon name="swords" />Desafiar amigo</a>
     </div>
 </header>
@@ -49,6 +50,8 @@
                     @include('matches.partials.open-match', ['row' => $row])
                 @elseif($row['kind'] === 'challenge')
                     @include('challenges.partials.open-challenge', ['row' => $row])
+                @elseif($row['kind'] === 'pod')
+                    @include('pods.partials.open-pod', ['row' => $row])
                 @else
                     <div class="ui-list mm-list">@include('matches.partials.link-row', ['row' => $row])</div>
                 @endif

@@ -35,6 +35,7 @@ class EmailVerificationController extends Controller
     {
         $request->fulfill();
 
-        return redirect()->route('dashboard')->with('status', 'E-mail confirmado com sucesso.');
+        // Quem chegou por um link (mesa, convite) volta para ele; senão, o painel.
+        return redirect()->intended(route('dashboard'))->with('status', 'E-mail confirmado com sucesso.');
     }
 }

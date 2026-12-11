@@ -123,3 +123,18 @@ html, body.life-body { margin: 0; height: 100%; background: #09090b; color: #faf
 .life-hub.has-sync.is-live::after { background: #4ade80; }
 .life-hub.has-sync.is-offline::after { background: #fbbf24; }
 .life-sync-line { margin-top: -4px !important; }
+
+/* Arte do comandante no fundo do lugar (Commander/Brawl). Fica no painel, que gira junto com o lado do jogador;
+   um véu escuro com um toque da cor do lugar mantém os números legíveis. */
+.life-seat.has-art .life-panel { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 28%, rgba(0,0,0,.30)), rgba(0,0,0,.62)), var(--art) center / cover no-repeat; }
+.life-seat.has-art .life-total, .life-seat.has-art .life-name { text-shadow: 0 2px 10px rgba(0,0,0,.75); }
+.life-tray-art { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: clamp(13px, 5cqmin, 18px); }
+.life-tray-art span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.life-tray-btn { flex: 0 0 auto; border: 0; border-radius: 10px; padding: .55em .9em; background: #3f3f46; color: #fff; font: 600 14px/1 var(--ff); cursor: pointer; }
+.life-tray-btn:active { background: #52525b; }
+.life-art-search { width: 100%; padding: .6em .8em; border: 1px solid #3f3f46; border-radius: 10px; background: #18181b; color: #fff; font: 16px var(--ff); }
+.life-art-results { display: grid; gap: 4px; }
+.life-art-card { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px; border: 0; border-radius: 9px; background: #27272a; color: #fff; font: clamp(12px, 4.4cqmin, 14px) var(--ff); text-align: left; cursor: pointer; }
+.life-art-card:active { background: #3f3f46; }
+.life-art-thumb { flex: 0 0 auto; width: 52px; height: 38px; border-radius: 6px; background: #3f3f46 center / cover no-repeat; }
+.life-art-actions { display: flex; flex-wrap: wrap; gap: 8px; }

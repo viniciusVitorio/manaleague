@@ -11,7 +11,7 @@
     @foreach($chart['games'] as $index => $game)
         <figure class="lchart-game" data-life-chart="{{ json_encode(['names' => $chart['names'], 'duration' => $game['duration'], 'steps' => $game['steps']], JSON_THROW_ON_ERROR) }}">
             <figcaption>
-                <strong>Game {{ $index + 1 }}</strong>
+                <strong>{{ ($chart['pod'] ?? false) ? 'Mesa' : 'Game '.($index + 1) }}</strong>
                 <span>@if($game['winner'] !== null)vitória de {{ $chart['names'][$game['winner']] }}@else sem vencedor @endif · {{ \App\Support\LifeChart::minutes($game['duration']) }}</span>
             </figcaption>
             <div class="lchart-frame">
@@ -60,7 +60,7 @@
         <summary>Ver lance a lance <x-icon name="chevron-down" size="14" /></summary>
         @foreach($chart['games'] as $index => $game)
             <table>
-                <caption>Game {{ $index + 1 }}</caption>
+                <caption>{{ ($chart['pod'] ?? false) ? 'Mesa' : 'Game '.($index + 1) }}</caption>
                 <thead><tr><th scope="col">Momento</th><th scope="col">Jogador</th><th scope="col">Vida</th><th scope="col">Mudança</th></tr></thead>
                 <tbody>
                     @forelse($game['rows'] as $row)

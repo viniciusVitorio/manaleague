@@ -23,7 +23,7 @@ use Carbon\CarbonInterface;
  */
 class MatchDetailService
 {
-    public const TYPES = ['tournament', 'challenge', 'ranked'];
+    public const TYPES = ['tournament', 'challenge', 'ranked', 'pod'];
 
     public function __construct(private readonly LifeLogService $logs, private readonly RankTierResolver $tiers, private readonly RatingReplayService $replay) {}
 
@@ -39,6 +39,7 @@ class MatchDetailService
             'tournament' => $this->tournament($id, $user),
             'challenge' => $this->challenge($id, $user),
             'ranked' => $this->ranked($id, $user),
+            'pod' => $this->pod($id, $user),
             default => null,
         };
     }
@@ -127,6 +128,24 @@ class MatchDetailService
         return $this->summary('challenge', $challenge->is_ranked ? 'Desafio ranqueado' : 'Desafio casual', (bool) $challenge->is_ranked,
             [$challenge->format, 'MD'.$challenge->best_of], $scored ? ($ranked?->confirmed_at ?? $match?->confirmed_at ?? $challenge->updated_at) : null,
             $status, false, $players, $state === 'confirmed', $chart, null, $this->elo($ranked, $user));
+    }
+
+    /** Mesa Commander casual: classificação (quando há posições enviadas) e o gráfico, se jogada com o contador. */
+    private function pod(int $id, User $user): ?array
+    {
+        $pod = \App\Models\CasualPod::with('players')->find($id);
+        if (! $pod || ! $pod->involves($user)) {
+            return null;
+        }
+        $scored = $pod->status === 'confirmed';
+        $players = $pod->players->map(fn (PlayerProfile $p) => $this->seat($p->displayName(), $p, null, null,
+            $scored ? $pod->placeOf($p->id) : null, (int) $p->account_user_id === (int) $user->id))
+            ->sortBy(fn (array $s) => $s['place'] ?? 99)->values()->all();
+        $status = $scored ? null : $pod->statusLabel();
+
+        return $this->summary('pod', 'Mesa Commander', false, [$pod->format, $pod->players->count().' jogadores'],
+            $pod->confirmed_at, $status, true, $players, $pod->status === 'confirmed',
+            $this->logs->chartFor('pod', $pod->id, $user), null);
     }
 
     private function ranked(int $id, User $user): ?array

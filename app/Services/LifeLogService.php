@@ -80,6 +80,7 @@ class LifeLogService
                 || MatchResultSubmission::where('match_id', $id)->exists(),
             'challenge' => Challenge::whereKey($id)->whereHas('casualMatch', fn ($q) => $q->whereIn('status', ['reported', 'confirmed', 'disputed']))->exists(),
             'ranked' => RankedMatch::whereKey($id)->whereIn('status', ['reported', 'confirmed', 'disputed'])->exists(),
+            'pod' => \App\Models\CasualPod::whereKey($id)->where('status', 'confirmed')->exists(),
             default => false,
         };
     }
@@ -88,7 +89,7 @@ class LifeLogService
      * Gráfico da partida para quem pode ver a partida: os jogadores dela; no torneio também o organizador e o clube.
      * Null quando não pode ver ou não há histórico (a rota responde 404, a URL é adivinhável).
      *
-     * @return array{startingLife: int, names: list<string>, people: list<PlayerProfile|null>, games: list<array>}|null
+     * @return array{startingLife: int, names: list<string>, pod: bool, people: list<PlayerProfile|null>, games: list<array>}|null
      */
     public function chartFor(string $type, int $id, ?User $user): ?array
     {
@@ -101,20 +102,46 @@ class LifeLogService
             'tournament' => $this->tournamentPeople($id, $user, $log->seats),
             'challenge' => $this->challengePeople($id, $user),
             'ranked' => $this->rankedPeople($id, $user),
+            'pod' => $this->podPeople($id, $user),
             default => null,
         };
         if ($people === null || count($people) !== count($log->seats)) {
             return null;
         }
         $names = array_column($people, 'name');
+        // Mesa Commander (do torneio ou casual): o contador não marca vencedor no histórico; vem das posições lançadas.
+        $places = $this->podPlaces($type, $id);
+        $games = $log->games;
+        if ($places !== null) {
+            $first = array_search(1, array_map(fn ($seat) => (int) ($places[$seat] ?? 0), $log->seats), true);
+            foreach ($games as $k => $game) {
+                $games[$k]['winner'] ??= $first === false ? null : $first;
+            }
+        }
 
         return [
             'names' => $names,
+            'pod' => $places !== null,
             // Perfil de cada lugar, para o avatar no fim da linha (null: jogador avulso do torneio, sem perfil).
             'people' => array_column($people, 'profile'),
             'startingLife' => $log->starting_life,
-            'games' => array_map(fn (array $game) => LifeChart::game($game, $log->starting_life, $names), $log->games),
+            'games' => array_map(fn (array $game) => LifeChart::game($game, $log->starting_life, $names), $games),
         ];
+    }
+
+    /** Posição de cada lugar (id do lugar => posição) quando a partida é uma mesa Commander; null no duelo. */
+    private function podPlaces(string $type, int $id): ?array
+    {
+        if ($type === 'pod') {
+            return \App\Models\CasualPod::find($id)?->placements ?? [];
+        }
+        if ($type === 'tournament') {
+            $match = GameMatch::find($id);
+
+            return $match?->pod_player_ids ? ($match->pod_tiebreak_scores ?: ($match->pod_scores ?? [])) : null;
+        }
+
+        return null;
     }
 
     /**
@@ -189,6 +216,14 @@ class LifeLogService
         return $match && $user->can('view', $match) ? self::people([$match->playerOne, $match->playerTwo]) : null;
     }
 
+    /** @return list<array{name: string, profile: PlayerProfile}>|null */
+    private function podPeople(int $id, User $user): ?array
+    {
+        $pod = \App\Models\CasualPod::with('players')->find($id);
+
+        return $pod && $pod->involves($user) ? self::people($pod->players->all()) : null;
+    }
+
     /** @param  list<PlayerProfile>  $profiles */
     private static function people(array $profiles): array
     {
@@ -215,6 +250,7 @@ class LifeLogService
 
                 return $this->counter->forRanked(RankedMatch::findOrFail($id), $user);
             })(),
+            'pod' => $this->counter->forPod(\App\Models\CasualPod::findOrFail($id), $user),
             default => abort(404),
         };
     }

@@ -24,6 +24,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * Escopos (vários separados por vírgula):
  *  - me: tudo que é do usuário (notificações, desafios, Ranked, inscrições e partidas de torneio)
  *  - challenge:{id} / ranked:{id}: um desafio ou uma partida ranqueada em que a pessoa está
+ *  - pod:{id}: a sala de uma mesa Commander casual em que a pessoa está
  *  - tournament:{id}: um torneio que a pessoa pode ver; arena:{slug}: a página pública do torneio
  */
 class LiveVersionService
@@ -86,6 +87,7 @@ class LiveVersionService
             'challenge' => $this->challenge($user, (int) $key),
             'ranked' => $this->ranked($user, (int) $key),
             'tournament' => $this->tournamentFor($user, (int) $key),
+            'pod' => $this->pod($user, (int) $key),
             default => abort(404),
         };
     }
@@ -107,6 +109,7 @@ class LiveVersionService
             'matches' => $this->stamp(clone $matches),
             'submissions' => $this->stamp(MatchResultSubmission::query()->whereIn('match_id', $matches->select('id'))),
             'prizes' => $profileId ? $this->stamp(PrizeAward::query()->where('player_profile_id', $profileId)) : null,
+            'pods' => $profileId ? $this->stamp(\App\Models\CasualPod::query()->whereHas('players', fn ($q) => $q->whereKey($profileId))) : null,
         ];
     }
 
@@ -122,6 +125,15 @@ class LiveVersionService
             'ranked' => $this->stamp(clone $ranked),
             'ranked_submissions' => $this->stamp(RankedResultSubmission::query()->whereIn('ranked_match_id', $ranked->select('id'))),
         ];
+    }
+
+    /** Sala da mesa Commander casual: quem entrou, saiu, e quando ela começa ou acaba. */
+    private function pod(User $user, int $id): array
+    {
+        $pod = \App\Models\CasualPod::query()->with('players')->findOrFail($id);
+        abort_unless($pod->involves($user), 403);
+
+        return ['pod' => [$pod->status, (string) $pod->updated_at, $pod->seatProfileIds()]];
     }
 
     private function ranked(User $user, int $id): array
