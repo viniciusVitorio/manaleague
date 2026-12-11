@@ -285,7 +285,7 @@ jobs:
         # falharam, mantem so as 3 releases mais novas (alem da current) e apaga imagens sem container com mais de 48h
         # (a imagem em uso nunca sai, e a do deploy anterior fica para rollback rapido).
         run: |
-          ssh -i ~/.ssh/manaleague "$EC2_USER@$EC2_HOST" 'bash -s' <<'REMOTE'
+          ssh -i ~/.ssh/manaleague "$EC2_USER@$EC2_HOST" 'bash -s' <<'CLEANUP'
           set -uo pipefail
           df -h / /tmp || true
           rm -f /tmp/release.tar.gz /tmp/app.tar.gz /tmp/app.tar.gz.sha256 /tmp/deploy.env
@@ -298,7 +298,7 @@ jobs:
           sudo docker image prune -af --filter "until=48h" >/dev/null 2>&1 || true
           sudo docker builder prune -af >/dev/null 2>&1 || true
           df -h / /tmp || true
-          REMOTE
+          CLEANUP
       - name: Upload release
         if: github.event_name == 'push'
         env:
