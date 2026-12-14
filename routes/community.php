@@ -2,11 +2,14 @@
 
 use App\Http\Controllers\Community\ClubController;
 use App\Http\Controllers\Community\CommunityController;
+use App\Http\Controllers\Community\YearInReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [CommunityController::class, 'dashboard'])->name('dashboard');
     Route::get('/feed', [CommunityController::class, 'feed'])->name('feed.index');
+    Route::get('/me/year-in-review', [YearInReviewController::class, 'latest'])->name('year-review.latest');
+    Route::get('/me/year-in-review/{year}', [YearInReviewController::class, 'show'])->whereNumber('year')->name('year-review.show');
     Route::get('/notifications', [CommunityController::class, 'notifications'])->name('notifications.index');
     Route::patch('/notifications/preferences', [CommunityController::class, 'preferences'])->name('notifications.preferences');
     Route::patch('/notifications/read-all', [CommunityController::class, 'readAll'])->name('notifications.read-all');

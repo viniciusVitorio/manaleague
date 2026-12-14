@@ -27,7 +27,13 @@
 
     // Ranque no lugar do contador de notificações (que já tem card próprio): o melhor ELO entre os formatos.
     $bestRating = $tiers ? $rankedRatings->sortByDesc('rating')->first() : null;
+
+    // Retrospectiva do ano: o aviso aparece só em dezembro e janeiro.
+    $reviewYear = app(\App\Services\YearInReviewService::class)->seasonYear();
 @endphp
+@if($reviewYear)
+@push('head')<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/year-review.css') }}">@endpush
+@endif
 <div class="dash">
     <header class="dash-head">
         <div>
@@ -39,6 +45,17 @@
             <a class="ui-btn ui-btn-primary" href="{{ route('tournaments.create') }}"><x-icon name="plus" />Criar evento</a>
         </div>
     </header>
+
+    @if($reviewYear)
+        <a class="yir-banner" href="{{ route('year-review.show', $reviewYear) }}">
+            <span class="yir-banner-pips" aria-hidden="true"><i class="pip-w"></i><i class="pip-u"></i><i class="pip-b"></i><i class="pip-r"></i><i class="pip-g"></i></span>
+            <span class="yir-banner-text">
+                <strong>Sua retrospectiva {{ $reviewYear }} chegou</strong>
+                <span>Partidas, deck do ano, rival e o mês mais intenso, prontos para postar nos stories.</span>
+            </span>
+            <x-icon name="chevron-right" />
+        </a>
+    @endif
 
     <section class="dash-stats" aria-label="Resumo">
         <x-ui.stat label="Eventos ativos" :value="$activeTournaments" icon="trophy" :href="route('tournaments.index')"

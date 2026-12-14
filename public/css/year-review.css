@@ -1,0 +1,134 @@
+/* ---------- Retrospectiva do ano (yir-) ---------- */
+/* As telas são mídia, como stories: escuras nos dois temas. Cada uma leva uma cor de mana (exceção de cor da ui-rules). */
+.yir-page{display:grid;justify-items:center;gap:var(--s3)}
+.yir-page>.back-link{justify-self:start}
+.yir{position:relative;width:100%;max-width:430px;display:grid;gap:var(--s3)}
+.yir.is-story{max-width:clamp(320px,calc((100dvh - 200px) * .5625),430px)}
+
+/* O quadro das telas usa os tokens do tema escuro, para botões e bordas lerem bem sobre o fundo escuro. */
+.yir-track{
+  --ui-fg:#fafafa; --ui-fg-muted:#a1a1aa; --ui-border:rgba(255,255,255,.14); --ui-border-strong:rgba(255,255,255,.24);
+  --ui-primary:#fafafa; --ui-primary-fg:#18181b; --ui-primary-hover:#e4e4e7; --ui-accent:rgba(255,255,255,.1); --ui-ring:rgba(255,255,255,.6);
+  display:grid;gap:var(--s3)
+}
+
+.yir-slide{
+  --yir-bg:#111113; --yir-ink:#fafafa;
+  position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:var(--s3);
+  min-height:560px;padding:56px 28px 64px;border-radius:16px;overflow:hidden;
+  background:var(--yir-bg);color:#fafafa;
+}
+.yir-tone-c{--yir-bg:#111113;--yir-ink:#fafafa}
+.yir-tone-u{--yir-bg:#0d2138;--yir-ink:#7cb6e8}
+.yir-tone-r{--yir-bg:#2d120c;--yir-ink:#f08a6c}
+.yir-tone-g{--yir-bg:#0c2416;--yir-ink:#7fc495}
+.yir-tone-w{--yir-bg:#24221a;--yir-ink:#f8f6d8}
+.yir-tone-b{--yir-bg:#1a1718;--yir-ink:#d2c8c8}
+
+.yir-eyebrow{font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.yir-title{margin:0;font-size:2.5rem;font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#fafafa;overflow-wrap:anywhere}
+.yir-big{margin:0;font-size:8.5rem;font-weight:800;line-height:.9;letter-spacing:-.05em;color:var(--yir-ink);font-variant-numeric:tabular-nums}
+.yir-caption{margin:0;font-size:1.125rem;color:rgba(255,255,255,.82)}
+.yir-lead{margin:0;font-size:1rem;line-height:1.5;color:rgba(255,255,255,.7);max-width:32ch}
+
+.yir-who{display:flex;align-items:center;gap:var(--s3);font-size:1.0625rem;font-weight:600}
+.yir-avatar{width:48px;height:48px;font-size:1.4rem}
+.yir-avatar-lg{width:72px;height:72px;font-size:2rem}
+
+.yir-facts{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);margin:var(--s2) 0 0}
+.yir-facts div{display:grid;gap:2px}
+.yir-facts dt{font-size:.75rem;color:rgba(255,255,255,.62)}
+.yir-facts dd{margin:0;font-size:1.375rem;font-weight:700;font-variant-numeric:tabular-nums}
+
+.yir-kinds{list-style:none;margin:var(--s2) 0 0;padding:0;width:100%;display:grid}
+.yir-kinds li{display:flex;justify-content:space-between;padding:var(--s2) 0;border-top:1px solid rgba(255,255,255,.12);font-size:.9375rem}
+.yir-kinds b{font-variant-numeric:tabular-nums;color:var(--yir-ink)}
+
+.yir-months{list-style:none;margin:var(--s4) 0 0;padding:0;width:100%;height:140px;display:flex;align-items:flex-end;gap:var(--s2)}
+.yir-months li{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:var(--s2)}
+.yir-month-bar{width:100%;max-width:36px;height:var(--h);min-height:4px;border-radius:4px;background:rgba(255,255,255,.2)}
+.yir-months .is-top .yir-month-bar{background:var(--yir-ink)}
+.yir-month-label{font-size:.75rem;color:rgba(255,255,255,.62)}
+.yir-months .is-top .yir-month-label{color:#fafafa;font-weight:600}
+
+/* Deck do ano: a arte da capa ocupa a tela; o escurecido embaixo garante a leitura do texto. */
+.yir-deck.has-art{justify-content:flex-end;background:linear-gradient(180deg,rgba(10,10,12,.1) 0%,rgba(10,10,12,.55) 45%,rgba(10,10,12,.94) 72%),var(--art) center 30%/cover,var(--yir-bg)}
+.yir-pips{display:inline-flex;gap:6px}
+.yir-pips i{width:14px;height:14px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+
+.yir-versus{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);width:100%;margin:var(--s2) 0}
+.yir-score{display:flex;align-items:baseline;gap:var(--s2);margin:0;font-size:4.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.55)}
+.yir-score b{font-weight:800}
+.yir-score .is-lead{color:var(--yir-ink)}
+.yir-score span{font-size:2.5rem}
+
+.yir-badge{display:inline-flex;align-items:center;gap:var(--s2);margin:var(--s2) 0 0;padding:6px 14px;border:1px solid color-mix(in srgb,var(--yir-ink) 45%,transparent);border-radius:999px;color:var(--yir-ink);font-weight:600}
+
+.yir-trophies{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,52px);gap:var(--s2)}
+.yir-trophies li{display:grid;place-items:center;width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.08);font-size:1.6rem}
+
+.yir-summary{justify-content:flex-start;padding-top:64px}
+.yir-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);width:100%;margin:var(--s2) 0 0}
+.yir-grid div{display:grid;gap:4px;padding:var(--s3) var(--s4);border-radius:10px;background:#1c1c1f;min-width:0}
+.yir-grid .is-wide{grid-column:1/-1}
+.yir-grid dt{font-size:.75rem;color:rgba(255,255,255,.62)}
+.yir-grid dd{margin:0;font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yir-actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2);width:100%}
+.yir-actions[hidden]{display:none}
+.yir-actions .ui-btn{flex:1 1 auto}
+.yir-feedback{margin:0;min-height:1.2em;font-size:.875rem;color:rgba(255,255,255,.72)}
+
+.yir-hint{display:none;position:absolute;left:0;right:0;bottom:28px;text-align:center;font-size:.8125rem;color:rgba(255,255,255,.55)}
+
+/* Controles e barra de progresso só existem com JS (modo stories). */
+.yir-progress,.yir-controls{display:none}
+
+/* ---------- Modo stories (JS) ---------- */
+.yir.is-story .yir-track{position:relative;display:block;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#111113;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.yir.is-story .yir-slide{position:absolute;inset:0;min-height:0;overflow-y:auto;border-radius:0;visibility:hidden;opacity:0;transition:opacity .25s ease,visibility 0s linear .25s}
+.yir.is-story .yir-slide.is-active{visibility:visible;opacity:1;transition:opacity .25s ease}
+.yir.is-story .yir-hint{display:block}
+.yir.is-story .yir-slide.is-active>*{animation:yir-rise .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+@keyframes yir-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.yir.is-story .yir-progress{display:flex;gap:4px;position:absolute;top:0;left:0;right:0;z-index:2;padding:12px 12px 0;pointer-events:none}
+.yir-progress span{flex:1;height:3px;border-radius:999px;background:rgba(255,255,255,.28);overflow:hidden}
+.yir-progress i{display:block;width:0;height:100%;background:#fafafa}
+.yir-progress .is-done i{width:100%}
+.yir-progress .is-active i{animation:yir-fill var(--yir-time,7s) linear forwards}
+.yir.is-paused .yir-progress .is-active i{animation-play-state:paused}
+@keyframes yir-fill{from{width:0}to{width:100%}}
+
+.yir.is-story .yir-controls{display:flex;justify-content:center;gap:var(--s2)}
+.yir-control{display:inline-grid;place-items:center;width:40px;height:40px;border:1px solid var(--ui-border);border-radius:999px;background:var(--ui-card);color:var(--ui-fg-muted);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.yir-control:hover{background:var(--ui-muted);color:var(--ui-fg)}
+.yir-control:focus-visible{outline:2px solid var(--ui-ring);outline-offset:2px}
+.yir-control:disabled{opacity:.4;cursor:default}
+.yir-icon-play{display:none}
+.yir.is-paused .yir-icon-play{display:block}
+.yir.is-paused .yir-icon-pause{display:none}
+
+/* ---------- Aviso no painel ---------- */
+.yir-banner{display:flex;align-items:center;gap:var(--s4);padding:var(--s4) var(--s5);margin-bottom:var(--s4);border:1px solid var(--ui-border);border-radius:var(--ui-radius);background:var(--ui-card);color:inherit;text-decoration:none;transition:border-color .15s,background-color .15s}
+.yir-banner:hover{border-color:var(--ui-border-strong);background:var(--ui-muted)}
+.yir-banner-pips{display:inline-flex;gap:4px;flex:none}
+.yir-banner-pips i{width:10px;height:10px;border-radius:999px}
+.yir-banner-text{display:grid;gap:2px;flex:1;min-width:0}
+.yir-banner-text strong{font-size:.9375rem}
+.yir-banner-text span{font-size:.8125rem;color:var(--ui-fg-muted)}
+.yir-banner .icon{flex:none;color:var(--ui-fg-subtle)}
+
+@media (max-width:480px){
+  .yir-page{gap:var(--s2)}
+  .yir-slide{padding:48px 22px 56px}
+  .yir-title{font-size:2.125rem}
+  .yir-big{font-size:7rem}
+  .yir-score{font-size:3.75rem}
+  .yir-banner{padding:var(--s3) var(--s4)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .yir.is-story .yir-slide,.yir.is-story .yir-slide.is-active{transition:none}
+  .yir.is-story .yir-slide.is-active>*{animation:none}
+  .yir-progress .is-active i{animation:none;width:100%}
+}
