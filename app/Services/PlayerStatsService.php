@@ -155,6 +155,36 @@ class PlayerStatsService
         return collect($results)->map(fn (array $playerResults) => $this->aggregate(collect($playerResults)));
     }
 
+    /**
+     * Todas as partidas 1v1 com resultado final, as mesmas de for(), em ordem cronológica e com o adversário,
+     * o deck (só torneio guarda deck) e a partida de origem. Base da retrospectiva do ano.
+     *
+     * @return Collection<int, array{kind: string, date: ?Carbon, for: int, against: int, bye: bool, opponent: ?int, source: array{0: string, 1: int}}>
+     */
+    public function resultsFor(PlayerProfile $profile): Collection
+    {
+        $entries = $profile->entries()
+            ->with(['matchesAsPlayerOne.playerTwo:id,player_profile_id', 'matchesAsPlayerTwo.playerOne:id,player_profile_id'])->get();
+        $results = [];
+
+        foreach ($entries as $entry) {
+            foreach ($this->matchesFor($entry) as $match) {
+                [$for, $against] = $this->score($match, $entry->id);
+                $opponent = $match->player_one_id === $entry->id ? $match->playerTwo : $match->playerOne;
+                $results[] = $this->result('tournament', $match->played_at ?? $match->updated_at ?? $match->created_at, $for, $against,
+                    $match->status === GameMatch::STATUS_BYE, [
+                        'opponent' => $opponent?->player_profile_id,
+                        'source' => ['tournament', $match->id],
+                        'tournament' => $entry->tournament_id,
+                        'deck' => ['id' => $entry->deck_id, 'name' => $entry->deck_name, 'colors' => $entry->deck_colors],
+                    ]);
+            }
+        }
+
+        return collect($results)->concat($this->casualResults($profile))->concat($this->rankedResults($profile))
+            ->sortBy(fn (array $result) => $result['date']?->getTimestamp() ?? 0)->values();
+    }
+
     /** Desafios casuais com placar confirmado pelos dois. */
     private function casualResults(PlayerProfile $profile): Collection
     {
@@ -165,7 +195,10 @@ class PlayerStatsService
                 $mine = $match->challenge->challenger_id === $profile->id;
 
                 return $this->result('casual', $match->confirmed_at ?? $match->updated_at,
-                    $mine ? $match->challenger_games : $match->opponent_games, $mine ? $match->opponent_games : $match->challenger_games);
+                    $mine ? $match->challenger_games : $match->opponent_games, $mine ? $match->opponent_games : $match->challenger_games, false, [
+                        'opponent' => $mine ? $match->challenge->opponent_id : $match->challenge->challenger_id,
+                        'source' => ['challenge', $match->challenge->id],
+                    ]);
             });
     }
 
@@ -179,17 +212,21 @@ class PlayerStatsService
                 $one = $match->player_one_profile_id === $profile->id;
 
                 return $this->result('ranked', $match->played_at ?? $match->confirmed_at ?? $match->updated_at,
-                    $one ? $match->score_one : $match->score_two, $one ? $match->score_two : $match->score_one);
+                    $one ? $match->score_one : $match->score_two, $one ? $match->score_two : $match->score_one, false, [
+                        'opponent' => $one ? $match->player_two_profile_id : $match->player_one_profile_id,
+                        'source' => ['ranked', $match->id],
+                    ]);
             });
     }
 
-    private function result(string $kind, ?Carbon $date, ?int $for, ?int $against, bool $bye = false): array
+    /** $meta traz o que só a retrospectiva usa: adversário (id do perfil), deck do torneio e a partida de origem. */
+    private function result(string $kind, ?Carbon $date, ?int $for, ?int $against, bool $bye = false, array $meta = []): array
     {
-        return ['kind' => $kind, 'date' => $date, 'for' => (int) $for, 'against' => (int) $against, 'bye' => $bye];
+        return ['kind' => $kind, 'date' => $date, 'for' => (int) $for, 'against' => (int) $against, 'bye' => $bye] + $meta;
     }
 
     /** Recorde de uma lista de partidas em ordem cronológica. Empate quebra a sequência de vitórias. */
-    private function aggregate(Collection $results): array
+    public function aggregate(Collection $results): array
     {
         $wins = $losses = $draws = $gamesFor = $gamesAgainst = $streak = $bestStreak = 0;
 
