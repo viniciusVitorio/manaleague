@@ -51,7 +51,7 @@
             <span class="yir-banner-pips" aria-hidden="true"><i class="pip-w"></i><i class="pip-u"></i><i class="pip-b"></i><i class="pip-r"></i><i class="pip-g"></i></span>
             <span class="yir-banner-text">
                 <strong>Sua retrospectiva {{ $reviewYear }} chegou</strong>
-                <span>Partidas, deck do ano, rival e o mês mais intenso, prontos para postar nos stories.</span>
+                <span>Partidas, deck do ano, rival e o mês mais intenso, com uma imagem pronta para postar.</span>
             </span>
             <x-icon name="chevron-right" />
         </a>
