@@ -101,28 +101,31 @@ class YearInReviewService
         return ['months' => $months, 'top_month' => $top];
     }
 
-    /** Deck com mais partidas em eventos no ano (desafio e Ranked não guardam deck). */
+    /**
+     * Deck com mais partidas em eventos no ano (desafio e Ranked não guardam deck).
+     * Só entra deck que continua cadastrado no perfil: nome digitado na inscrição ou deck apagado depois ficam de fora.
+     */
     private function deckOfTheYear(PlayerProfile $profile, Collection $played): ?array
     {
-        $groups = $played->where('kind', 'tournament')->filter(fn (array $r) => filled($r['deck']['name'] ?? null))
-            ->groupBy(fn (array $r) => $r['deck']['id'] ? 'id:'.$r['deck']['id'] : 'name:'.mb_strtolower($r['deck']['name']).'|'.$r['deck']['colors']);
+        $rows = $played->where('kind', 'tournament')->filter(fn (array $r) => filled($r['deck']['id'] ?? null));
+        $decks = Deck::query()->where('player_profile_id', $profile->id)->whereIn('id', $rows->pluck('deck.id')->unique())->get()->keyBy('id');
+        $groups = $rows->filter(fn (array $r) => $decks->has($r['deck']['id']))->groupBy(fn (array $r) => $r['deck']['id']);
         if ($groups->isEmpty()) {
             return null;
         }
 
         $best = $groups->sortByDesc(fn (Collection $rows) => [$rows->count(), $rows->filter(fn ($r) => $r['for'] > $r['against'])->count()])->first();
         $last = $best->last()['deck'];
-        // A arte só vem de deck salvo do próprio jogador; o nome escrito na inscrição não tem cartas.
-        $deck = $last['id'] ? Deck::query()->where('player_profile_id', $profile->id)->find($last['id']) : null;
+        $deck = $decks->get($last['id']);
 
         return [
-            'name' => $deck?->name ?? $last['name'],
-            'colors' => $last['colors'] ?: $deck?->computedColors(),
+            'name' => $deck->name,
+            'colors' => $last['colors'] ?: $deck->computedColors(),
             'played' => $best->count(),
             'wins' => $best->filter(fn ($r) => $r['for'] > $r['against'])->count(),
             'losses' => $best->filter(fn ($r) => $r['for'] < $r['against'])->count(),
             'events' => $best->pluck('tournament')->unique()->count(),
-            'art' => $deck ? $this->decks->coverOf($deck) : null,
+            'art' => $this->decks->coverOf($deck),
         ];
     }
 
