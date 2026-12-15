@@ -9,6 +9,7 @@
 .yir-track{
   --ui-fg:#fafafa; --ui-fg-muted:#a1a1aa; --ui-border:rgba(255,255,255,.14); --ui-border-strong:rgba(255,255,255,.24);
   --ui-primary:#fafafa; --ui-primary-fg:#18181b; --ui-primary-hover:#e4e4e7; --ui-accent:rgba(255,255,255,.1); --ui-ring:rgba(255,255,255,.6);
+  --ui-bg:#09090b; --ui-muted:#27272a;
   display:grid;gap:var(--s3)
 }
 

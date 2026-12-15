@@ -47,7 +47,7 @@ class YearInReviewTest extends TestCase
 
         $this->actingAs($ana)->get(route('year-review.show', 2026))->assertOk()
             ->assertSeeInOrder(['Seu 2026 no ManaLeague', 'Em 2026 você jogou', 'partidas confirmadas', 'Seu mês mais intenso', 'Novembro',
-                'Rival do ano', 'Bia', 'Vocês se enfrentaram 3 vezes', 'Retrospectiva 2026', 'Baixar imagem'])
+                'Rival do ano', 'Bia', 'Vocês se enfrentaram 3 vezes', 'Retrospectiva 2026', 'Compartilhar imagem', 'Baixar imagem'])
             ->assertSee('id="yir-data"', false);
     }
 
@@ -120,7 +120,7 @@ class YearInReviewTest extends TestCase
             ->assertSee('Sua temporada ainda está começando')
             ->assertSee(route('challenges.create'), false)
             ->assertDontSee('Rival do ano')
-            ->assertDontSee('Baixar imagem')
+            ->assertDontSee('Compartilhar imagem')
             ->assertDontSee('id="yir-data"', false);
     }
 
