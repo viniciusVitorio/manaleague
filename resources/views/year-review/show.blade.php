@@ -215,7 +215,8 @@
                         @endforeach
                     </dl>
                     <div class="yir-actions" data-yir-share hidden>
-                        <button type="button" class="ui-btn ui-btn-primary" data-yir-download><x-icon name="download" />Baixar imagem</button>
+                        <button type="button" class="ui-btn ui-btn-primary" data-yir-share-story><x-icon name="share" />Compartilhar imagem</button>
+                        <button type="button" class="ui-btn ui-btn-outline" data-yir-download><x-icon name="download" />Baixar imagem</button>
                     </div>
                     <p class="yir-feedback" data-yir-feedback role="status" aria-live="polite"></p>
                 </article>

@@ -112,7 +112,7 @@
     const start = slides.findIndex(slide => `#${slide.id}` === location.hash);
     show(start > 0 ? start : 0);
 
-    // ---------- Imagem no formato dos stories (1080×1920), desenhada no aparelho ----------
+    // ---------- Imagem para os stories (1080×1920), desenhada no aparelho ----------
     const dataEl = document.getElementById('yir-data');
     const shareBox = root.querySelector('[data-yir-share]');
     if (!dataEl || !shareBox) return;
@@ -238,7 +238,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
 
-    // A imagem é gerada antes do clique, para o download sair na hora.
+    // A imagem fica pronta antes do toque: o Safari só abre o compartilhamento se ele vier logo depois do gesto.
     let image = null;
     const prepare = () => (image ??= render().catch(error => { image = null; throw error; }));
     if ('requestIdleCallback' in window) requestIdleCallback(() => prepare().catch(() => {}));
@@ -248,5 +248,22 @@
         setPaused(true);
         try { download(await prepare()); feedback.textContent = 'Imagem baixada.'; }
         catch { feedback.textContent = 'Não foi possível gerar a imagem. Tente outro navegador.'; }
+    });
+
+    root.querySelector('[data-yir-share-story]').addEventListener('click', async () => {
+        setPaused(true);
+        try {
+            const blob = await prepare();
+            const file = new File([blob], fileName, { type: 'image/png' });
+            if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+                await navigator.share({ files: [file], title: `Minha retrospectiva ${data.year}` });
+                feedback.textContent = 'Imagem compartilhada.';
+            } else {
+                download(blob);
+                feedback.textContent = 'Seu navegador não abre o compartilhamento. A imagem foi baixada para você postar.';
+            }
+        } catch (error) {
+            feedback.textContent = error.name === 'AbortError' ? 'Compartilhamento cancelado.' : 'Falha ao compartilhar. Use Baixar imagem.';
+        }
     });
 })();
