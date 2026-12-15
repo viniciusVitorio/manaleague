@@ -51,30 +51,42 @@ class YearInReviewTest extends TestCase
             ->assertSee('id="yir-data"', false);
     }
 
-    public function test_deck_of_the_year_comes_from_event_entries(): void
+    public function test_deck_of_the_year_counts_only_decks_still_saved_on_the_profile(): void
     {
         $this->travelTo('2026-10-20 20:00:00');
         $owner = $this->user('Org');
         $ana = $this->user('Ana');
         $bia = $this->user('Bia');
-        $tournament = $owner->tournaments()->create(['name' => 'Copa', 'format' => 'Pauper', 'tournament_date' => '2026-10-20', 'status' => 'league',
-            'public_token' => Str::random(40), 'public_slug' => 'copa-'.Str::lower(Str::random(8)), 'invite_token' => Str::random(40)]);
-        $pAna = $tournament->players()->create(['name' => 'Ana', 'player_profile_id' => $ana->playerProfile->id, 'deck_name' => 'Faeries', 'deck_colors' => 'UB']);
-        $pBia = $tournament->players()->create(['name' => 'Bia', 'player_profile_id' => $bia->playerProfile->id, 'deck_name' => 'Elfos', 'deck_colors' => 'G']);
-        foreach ([[1, 2, 0], [2, 2, 1], [3, 0, 2]] as [$round, $one, $two]) {
-            $tournament->matches()->create(['round' => $round, 'stage' => 'league', 'status' => 'finished', 'player_one_id' => $pAna->id,
-                'player_two_id' => $pBia->id, 'player_one_games' => $one, 'player_two_games' => $two, 'played_at' => now()]);
-        }
+        $elves = $ana->playerProfile->decks()->create(['name' => 'Elfos Verdes', 'format' => 'Pauper']);
+        $gone = $ana->playerProfile->decks()->create(['name' => 'Burn', 'format' => 'Pauper']);
+
+        // Copa 1: três partidas com um deck só digitado na inscrição e uma com um deck apagado depois. Nenhum dos dois conta.
+        $this->event($owner, 'Copa 1', $ana, $bia, ['deck_name' => 'Faeries', 'deck_colors' => 'UB'], [[2, 0], [2, 1], [0, 2]]);
+        $this->event($owner, 'Copa 1b', $ana, $bia, ['deck_name' => 'Burn', 'deck_colors' => 'R', 'deck_id' => $gone->id], [[2, 0]]);
+        $gone->delete();
+        // Copa 2: duas partidas com o deck cadastrado.
+        $this->event($owner, 'Copa 2', $ana, $bia, ['deck_name' => 'Elfos', 'deck_colors' => 'G', 'deck_id' => $elves->id], [[2, 1], [1, 2]]);
 
         $review = app(YearInReviewService::class)->for($ana->playerProfile, 2026);
 
-        $this->assertSame(['Faeries', 'UB', 3, 2, 1, 1], [$review['deck']['name'], $review['deck']['colors'], $review['deck']['played'],
+        $this->assertSame(['Elfos Verdes', 'G', 2, 1, 1, 1], [$review['deck']['name'], $review['deck']['colors'], $review['deck']['played'],
             $review['deck']['wins'], $review['deck']['losses'], $review['deck']['events']]);
-        $this->assertSame(['played' => 1, 'titles' => 0], $review['events']);
+        $this->assertSame(['played' => 3, 'titles' => 0], $review['events']);
         $this->assertSame($bia->playerProfile->id, $review['rival']['profile']->id);
 
         $this->actingAs($ana)->get(route('year-review.show', 2026))->assertOk()
-            ->assertSeeInOrder(['Deck do ano', 'Faeries', 'Recorde', '2–1', 'Eventos', 'evento disputado']);
+            ->assertSeeInOrder(['Deck do ano', 'Elfos Verdes', 'Recorde', '1–1', 'Eventos', 'eventos disputados'])
+            ->assertDontSee('Faeries');
+    }
+
+    public function test_without_a_saved_deck_the_review_skips_the_deck_of_the_year(): void
+    {
+        $this->travelTo('2026-10-20 20:00:00');
+        $ana = $this->user('Ana');
+        $this->event($this->user('Org'), 'Copa', $ana, $this->user('Bia'), ['deck_name' => 'Faeries', 'deck_colors' => 'UB'], [[2, 0], [2, 1], [0, 2]]);
+
+        $this->assertNull(app(YearInReviewService::class)->for($ana->playerProfile, 2026)['deck']);
+        $this->actingAs($ana)->get(route('year-review.show', 2026))->assertOk()->assertDontSee('Deck do ano');
     }
 
     public function test_ranked_peak_achievements_and_life_counter_time_stay_inside_the_year(): void
@@ -171,5 +183,18 @@ class YearInReviewTest extends TestCase
         $service->review($challenge, $to, 'confirm', $match->revision);
 
         return $challenge;
+    }
+
+    /** Evento com Ana e Bia; $anaEntry vai na inscrição da Ana e $games traz o placar de cada partida (Ana x Bia). */
+    private function event(User $owner, string $name, User $ana, User $bia, array $anaEntry, array $games): void
+    {
+        $tournament = $owner->tournaments()->create(['name' => $name, 'format' => 'Pauper', 'tournament_date' => now()->toDateString(), 'status' => 'league',
+            'public_token' => Str::random(40), 'public_slug' => Str::slug($name).'-'.Str::lower(Str::random(8)), 'invite_token' => Str::random(40)]);
+        $pAna = $tournament->players()->create(['name' => 'Ana', 'player_profile_id' => $ana->playerProfile->id] + $anaEntry);
+        $pBia = $tournament->players()->create(['name' => 'Bia', 'player_profile_id' => $bia->playerProfile->id, 'deck_name' => 'Elfos', 'deck_colors' => 'G']);
+        foreach ($games as $round => [$one, $two]) {
+            $tournament->matches()->create(['round' => $round + 1, 'stage' => 'league', 'status' => 'finished', 'player_one_id' => $pAna->id,
+                'player_two_id' => $pBia->id, 'player_one_games' => $one, 'player_two_games' => $two, 'played_at' => now()]);
+        }
     }
 }
