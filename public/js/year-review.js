@@ -140,6 +140,22 @@
         return `${cut.trimEnd()}…`;
     }
 
+    // Quebra o texto por palavra em até maxLines linhas; só a última leva reticências se ainda faltar espaço.
+    function wrap(ctx, text, width, maxLines) {
+        const lines = [];
+        let line = '';
+        for (const word of text.split(/\s+/).filter(Boolean)) {
+            const next = line ? `${line} ${word}` : word;
+            if (!line || ctx.measureText(next).width <= width) { line = next; continue; }
+            lines.push(line);
+            line = word;
+        }
+        if (line) lines.push(line);
+        const kept = lines.slice(0, maxLines);
+        if (lines.length > maxLines) kept[maxLines - 1] = fit(ctx, lines.slice(maxLines - 1).join(' '), width);
+        return kept.map(item => fit(ctx, item, width));
+    }
+
     function roundRect(ctx, x, y, w, h, r) {
         ctx.beginPath();
         ctx.moveTo(x + r, y);
@@ -179,7 +195,7 @@
         ctx.fillText(`RETROSPECTIVA ${data.year}`, 80, 150);
         ctx.fillStyle = '#fafafa';
         ctx.font = `800 92px ${font}`;
-        ctx.fillText(fit(ctx, data.name, 920), 80, 250);
+        wrap(ctx, data.name, 920, 2).forEach((line, i) => ctx.fillText(line, 80, 250 + i * 100));
 
         ctx.fillStyle = MANA.u;
         ctx.font = `800 260px ${font}`;
