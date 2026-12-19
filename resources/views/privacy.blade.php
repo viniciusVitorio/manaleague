@@ -34,14 +34,13 @@
         <h2>Serviços que usamos</h2>
         <ul>
             <li><strong>Amazon Web Services (AWS):</strong> servidor, fotos de perfil e envio de e-mails.</li>
-            <li><strong>Cloudflare:</strong> proteção e entrega do site. Os acessos passam por ela.</li>
             <li><strong>Scryfall:</strong> dados e imagens das cartas. Seu navegador baixa as imagens direto de lá, então o Scryfall recebe seu IP, mas não sabe qual é a sua conta.</li>
         </ul>
         <p>Parte desses serviços funciona fora do Brasil, inclusive nos Estados Unidos. Também podemos entregar dados quando a lei ou uma ordem judicial exigir.</p>
     </section>
     <section>
         <h2>Cookies e dados no aparelho</h2>
-        <p>Usamos cookies só para manter você conectado, proteger os formulários e lembrar o tema claro ou escuro. O contador de vida guarda a partida no próprio aparelho para continuar funcionando sem internet. A Cloudflare pode usar cookies de segurança.</p>
+        <p>Usamos cookies só para manter você conectado, proteger os formulários e lembrar o tema claro ou escuro. O contador de vida guarda a partida no próprio aparelho para continuar funcionando sem internet.</p>
     </section>
     <section>
         <h2>E-mails</h2>
