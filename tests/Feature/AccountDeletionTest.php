@@ -6,6 +6,7 @@ use App\Models\Challenge;
 use App\Models\Club;
 use App\Models\CommunityActivity;
 use App\Models\CommunityNotification;
+use App\Models\ContentReport;
 use App\Models\Player;
 use App\Models\PlayerRating;
 use App\Models\RankedMatch;
@@ -64,10 +65,16 @@ class AccountDeletionTest extends TestCase
         DB::table('sessions')->insert(['id' => 'outro-celular', 'user_id' => $ana->id, 'ip_address' => '10.0.0.1', 'payload' => '', 'last_activity' => time()]);
         DB::table('password_reset_tokens')->insert(['email' => $ana->email, 'token' => 'x']);
         DB::table('collection_items')->insert(['user_id' => $ana->id] + $this->collectionRow());
+        DB::table('user_blocks')->insert(['blocker_id' => $ana->id, 'blocked_id' => $bia->id]);
+        $about = ContentReport::create(['reporter_id' => $bia->id, 'player_profile_id' => $profile->id, 'type' => 'profile', 'reason' => 'spam', 'snapshot' => 'Ana']);
+        $made = ContentReport::create(['reporter_id' => $ana->id, 'player_profile_id' => $bia->playerProfile->id, 'type' => 'profile', 'reason' => 'spam', 'snapshot' => 'Bia']);
 
         $this->actingAs($ana)->delete(route('account.destroy'), ['current_password' => 'Password123'])->assertRedirect(route('login'))->assertSessionHas('status');
 
         $this->assertGuest();
+        $this->assertDatabaseCount('user_blocks', 0);
+        $this->assertModelMissing($about);
+        $this->assertNull($made->fresh()->reporter_id);
         $removed = User::findOrFail($ana->id);
         $this->assertSame(AccountDeletionService::REMOVED_NAME, $removed->name);
         $this->assertStringEndsWith('@manaleague.invalid', $removed->email);

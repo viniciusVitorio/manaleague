@@ -34,6 +34,7 @@
                     <p class="post-head"><strong><x-profile-link :of="$post->author">{{ $post->author->playerProfile?->nickname ?? $post->author->name }}</x-profile-link></strong> <time datetime="{{ $post->created_at->toIso8601String() }}">{{ $post->created_at->diffForHumans() }}</time>@if($post->pinned) <x-ui.badge tone="info"><x-icon name="pin" size="11" />Fixado</x-ui.badge>@endif</p>
                     <p class="post-text">{{ $post->body }}</p>
                 </div>
+                @if($post->user_id !== auth()->id())<a class="ui-btn ui-btn-ghost ui-btn-sm" href="{{ route('reports.post', $post) }}" aria-label="Denunciar aviso" title="Denunciar aviso"><x-icon name="flag" /></a>@endif
                 @if($post->user_id === auth()->id() || $role === 'owner')<form method="POST" action="{{ route('clubs.posts.destroy', [$club, $post]) }}" data-confirm="Apagar este aviso?">@csrf @method('DELETE')<button class="ui-btn ui-btn-ghost ui-btn-sm" aria-label="Apagar aviso"><x-icon name="trash" /></button></form>@endif
             </article>
         @empty

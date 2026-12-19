@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PlayerProfile;
+use App\Services\BlockService;
 use App\Services\FriendshipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,7 +11,7 @@ use Illuminate\View\View;
 
 class FriendController extends Controller
 {
-    public function __construct(private readonly FriendshipService $friendships) {}
+    public function __construct(private readonly FriendshipService $friendships, private readonly BlockService $blocks) {}
 
     public function index(Request $request): View
     {
@@ -29,7 +30,9 @@ class FriendController extends Controller
 
         $suggestions = $this->friendships->suggestions($user);
 
-        return view('friends.index', compact('profile', 'term', 'results', 'friends', 'incoming', 'outgoing', 'statusById', 'suggestions'));
+        $blocked = $this->blocks->blocked($user);
+
+        return view('friends.index', compact('blocked', 'profile', 'term', 'results', 'friends', 'incoming', 'outgoing', 'statusById', 'suggestions'));
     }
 
     /** Pedido por codigo de amigo: o codigo vem da busca ou foi compartilhado pelo dono. */
@@ -75,6 +78,7 @@ class FriendController extends Controller
     {
         return match ($result) {
             'self' => back()->withErrors(['friend' => 'Você não pode adicionar a si mesmo.']),
+            'blocked' => back()->withErrors(['friend' => 'Não foi possível enviar o pedido para este jogador.']),
             'no_account' => back()->withErrors(['friend' => 'Este perfil ainda não possui uma conta.']),
             'limit' => back()->withErrors(['friend' => 'Você tem pedidos pendentes demais. Aguarde respostas ou cancele alguns.']),
             'already_friends' => back()->with('status', "Você e {$profile->nickname} já são amigos."),

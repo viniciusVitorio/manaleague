@@ -22,6 +22,7 @@ Requisitos levantados antes da implementacao (fase de Requisitos do SSDLC). Cada
 | RF14 | Conquistas com progresso, data de desbloqueio e raridade. |
 | RF15 | E-mail automatico para 1o, 2o e 3o lugar ao encerrar o torneio, sem duplicar, com colocacao, vitorias e derrotas, partidas, taxa de vitoria, premios e link do resultado. |
 | RF16 | Exclusao de conta pelo proprio jogador, com senha: apaga os dados pessoais e deixa o historico dos adversarios como "Jogador removido". |
+| RF17 | Bloqueio entre jogadores (desfaz a amizade e impede pedidos, desafios e buscas) e denuncia de perfil, foto ou aviso de clube, com fila de analise so para admins. |
 
 ## Seguranca
 

@@ -111,6 +111,19 @@
         </div>
     </section>
     @endif
+    @if($blocked->isNotEmpty())
+    <section class="card section-card" id="bloqueados">
+        <span class="eyebrow">Bloqueados</span><h2>Jogadores bloqueados</h2>
+        <div class="people-list compact">
+        @foreach($blocked as $person)
+            <div class="person-row">
+                <div class="person-info"><strong><x-profile-link :of="$person">{{ $person->nickname }}</x-profile-link></strong></div>
+                <form method="POST" action="{{ route('blocks.destroy', $person) }}">@csrf @method('DELETE')<button class="ui-btn ui-btn-ghost ui-btn-sm">Desbloquear</button></form>
+            </div>
+        @endforeach
+        </div>
+    </section>
+    @endif
 </aside>
 </div>
 @endsection

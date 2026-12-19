@@ -56,12 +56,28 @@
     </div>
     {{-- Card de identidade: so uma acao secundaria, no canto (regra em docs/ui-rules.md). Navegacao fica no menu. --}}
     {{-- Dono: só o lápis no canto (ícone com aria-label). Visitante: o botão de amizade, que no celular desce para baixo do conteúdo. --}}
-    <div @class(['profile-hero-action', 'is-icon' => $isOwner])>
+    @php
+    $canFriend = ! $isOwner && ($friendshipStatus || auth()->user()->can('befriend', $profile));
+@endphp
+    <div @class(['profile-hero-action', 'is-icon' => ! $canFriend])>
     @if($isOwner)
         <a class="ui-icon-btn profile-edit-btn" href="{{ route('profiles.edit') }}" aria-label="Editar perfil" title="Editar perfil"><x-icon name="pencil" /></a>
-    @elseif($friendshipStatus || auth()->user()->can('befriend', $profile))
+    @elseif($canFriend)
         @php($friendLabel = match($friendshipStatus) { 'pending' => 'Cancelar solicitação', 'accepted' => 'Remover amizade', default => 'Solicitar amizade' })
         <form method="POST" action="{{ route('profiles.friend', $profile) }}">@csrf @method('PATCH')<button class="ui-btn ui-btn-outline ui-btn-sm"><x-icon name="{{ $friendshipStatus ? 'users' : 'user-plus' }}" :size="14" />{{ $friendLabel }}</button></form>
+    @endif
+    @if(! $isOwner && $profile->account_user_id)
+        <div class="ui-dropdown">
+            <button type="button" class="ui-icon-btn" data-menu-button aria-expanded="false" aria-controls="profile-menu" aria-label="Mais ações" title="Mais ações"><x-icon name="ellipsis" /></button>
+            <div class="ui-menu ui-menu-end" id="profile-menu" hidden>
+                <a class="ui-menu-item" href="{{ route('reports.profile', $profile) }}"><x-icon name="flag" />Denunciar</a>
+                @if($hasBlocked ?? false)
+                    <form method="POST" action="{{ route('blocks.destroy', $profile) }}">@csrf @method('DELETE')<button class="ui-menu-item"><x-icon name="lock" />Desbloquear</button></form>
+                @else
+                    <form method="POST" action="{{ route('blocks.store', $profile) }}" data-confirm="Bloquear {{ $profile->nickname }}? A amizade é desfeita, e vocês não podem mais se adicionar, se desafiar nem se encontrar na busca. Em eventos, vocês ainda podem se enfrentar.">@csrf<button class="ui-menu-item"><x-icon name="lock" />Bloquear</button></form>
+                @endif
+            </div>
+        </div>
     @endif
     </div>
 </header>

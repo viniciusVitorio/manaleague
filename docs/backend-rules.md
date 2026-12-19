@@ -91,6 +91,11 @@ Como organizar controller, service, model, migration e regra de negócio. Comple
   os torneios que ele organizou. Evento em andamento que só ele organiza bloqueia a exclusão. Placar já enviado continua
   valendo; convite e partida sem placar são cancelados. **Tabela nova com dado de pessoa, ou texto gravado com o nome dela
   (notificação, feed), precisa entrar nesse service e no `AccountDeletionTest`.**
+- **Bloqueio:** `BlockService` (tabela `user_blocks`). Vale nos dois sentidos para pedido de amizade, busca, sugestões e convite de
+  desafio; quem foi bloqueado não abre o perfil de quem bloqueou e não é avisado. Eventos, partidas em andamento e clubes não
+  mudam. Lista nova de pessoas (busca, sugestão)? Tire os bloqueados como o `FriendshipService` faz.
+- **Denúncia:** `ReportService` (tabela `content_reports`) guarda o conteúdo como estava na hora (`snapshot`). A fila fica em
+  `/moderation/reports`, só para admins; remover tira do ar apenas a foto ou o aviso que foi denunciado, nunca um mais novo.
 - **Política de privacidade:** `/privacidade` (`privacy.blade.php`) descreve o que o código faz. Mudou dado coletado, serviço de
   terceiro, cookie, visibilidade ou exclusão? Atualize o texto e a data na mesma entrega.
 - **Link público do deck (ML-023):** o dono cria em `POST /me/decks/{deck}/share` (de novo = link novo, o anterior para de

@@ -8,6 +8,7 @@ use App\Models\ClubPost;
 use App\Models\CollectionItem;
 use App\Models\CommunityActivity;
 use App\Models\CommunityNotification;
+use App\Models\ContentReport;
 use App\Models\GameMatch;
 use App\Models\MatchmakingEntry;
 use App\Models\NotificationPreference;
@@ -21,6 +22,7 @@ use App\Models\TournamentPodiumEmail;
 use App\Models\TournamentPrize;
 use App\Models\User;
 use App\Notifications\AccountDeletedNotification;
+use App\Services\Community\ClubService;
 use App\Services\Ranked\RankedMatchService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -46,6 +48,7 @@ class AccountDeletionService
         private readonly ChallengeService $challenges,
         private readonly RankedMatchService $ranked,
         private readonly CasualPodService $pods,
+        private readonly ClubService $clubs,
     ) {}
 
     /**
@@ -197,8 +200,7 @@ class AccountDeletionService
 
         // O aviso do mural também foi copiado para o sino dos membros.
         foreach (ClubPost::query()->where('user_id', $user->id)->get() as $post) {
-            CommunityNotification::query()->where('type', 'club.post')->where('event_key', 'like', "club:{$post->club_id}:post:{$post->id}:%")->delete();
-            $post->delete();
+            $this->clubs->deletePost($post);
         }
     }
 
@@ -236,6 +238,10 @@ class AccountDeletionService
         $profile->achievements()->delete();
         ProfileHandleHold::query()->where('player_profile_id', $profile->id)->delete();
         DB::table('player_profile_user')->where('user_id', $user->id)->orWhere('player_profile_id', $profile->id)->delete();
+        DB::table('user_blocks')->where('blocker_id', $user->id)->orWhere('blocked_id', $user->id)->delete();
+        // Denúncias sobre a pessoa somem com os dados dela; as que ela fez continuam, sem dizer quem fez.
+        ContentReport::query()->where('player_profile_id', $profile->id)->delete();
+        ContentReport::query()->where('reporter_id', $user->id)->update(['reporter_id' => null]);
         CollectionItem::query()->where('user_id', $user->id)->delete();
         CommunityNotification::query()->where('user_id', $user->id)->delete();
         NotificationPreference::query()->where('user_id', $user->id)->delete();

@@ -292,12 +292,14 @@ input[type=radio]:checked::before{transform:scale(1)}
 /* Acao unica do card de perfil: canto superior direito, nunca centralizada ao lado do conteudo */
 .profile-hero.card { position: relative; }
 .profile-hero-action { align-self: flex-start; flex: 0 0 auto; }
+.profile-hero-action { display: flex; align-items: center; gap: var(--s2); }
 .profile-hero-action form { margin: 0; }
 /* Celular: o lapis do dono fica no canto (o titulo reserva o espaco dele); o botao de amizade do visitante desce para baixo do conteudo */
 @media (max-width: 780px) {
   .profile-hero-action.is-icon { position: absolute; top: 12px; right: 12px; }
   .profile-hero.card:has(.profile-hero-action.is-icon) .profile-title > div { padding-right: 40px; }
   .profile-hero-action:not(.is-icon) { align-self: stretch; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--ui-border); }
+  .profile-hero-action:not(.is-icon) > form { flex: 1; }
   .profile-hero-action:not(.is-icon) .ui-btn { width: 100%; justify-content: center; }
 }
 /* Celular: foto ao lado do titulo, apelido e usuario; deck, conquistas e codigo usam a largura toda logo abaixo */
@@ -900,3 +902,19 @@ a.live-toast:hover{border-color:var(--ui-border-strong)}
 .privacy-text a,.footer a{color:var(--ui-fg-soft);text-decoration:underline;text-underline-offset:3px}
 .privacy-text section{scroll-margin-top:76px}
 @media(max-width:480px){.privacy-text{padding:var(--s4)}}
+
+/* Denúncias: formulário (reports/create) e fila da moderação (reports/index). */
+@media(min-width:781px){.report-foot.settings-card-foot{justify-content:flex-end}.report-foot.settings-card-foot>.ui-btn{flex:0 0 auto;margin:0}}
+.report-choices{display:grid;gap:var(--s2);margin:0 0 var(--s5);padding:0;border:0}
+.report-choices legend{margin-bottom:var(--s2);padding:0;font-size:.85rem;font-weight:600}
+.report-choices .radio-label{margin:0}
+.report-quote{margin:0 0 var(--s4);padding:var(--s2) var(--s3);border-left:3px solid var(--ui-border-strong);background:var(--ui-muted);overflow-wrap:anywhere;white-space:pre-line}
+.report-item{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--s3);padding:var(--s4) 0;border-top:1px solid var(--ui-border)}
+.report-item:first-of-type{border-top:0}
+.report-body{flex:1 1 280px;min-width:0}
+.report-body p{margin:0 0 var(--s2)}
+.report-body .report-quote{margin-bottom:var(--s2)}
+.report-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.report-details{overflow-wrap:anywhere;white-space:pre-line}
+.report-actions{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.report-actions form{margin:0}

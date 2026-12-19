@@ -174,7 +174,7 @@ class ClubController extends Controller
     {
         abort_unless($post->club_id === $club->id, 404);
         abort_unless($post->user_id === $request->user()->id || $request->user()->can('update', $club), 403);
-        $post->delete();
+        $this->clubs->deletePost($post);
 
         return back()->with('status', 'Aviso removido.');
     }
