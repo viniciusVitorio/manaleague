@@ -18,7 +18,7 @@
             <li><strong>Conta:</strong> nome, e-mail e senha (guardada só em formato embaralhado, que não permite lê-la). Servem para você entrar e recuperar o acesso.</li>
             <li><strong>Perfil:</strong> apelido, nome de usuário, emoji, preferências e, se você enviar, sua foto. Removemos da foto os metadados, como a localização.</li>
             <li><strong>O que você cria e joga:</strong> decks, coleção, amizades, clubes, avisos, desafios, eventos, placares, conquistas e pontuação do Ranked. São o próprio funcionamento do ManaLeague.</li>
-            <li><strong>Registros de acesso e segurança:</strong> endereço IP, navegador, tentativas de login e o IP de quem envia placar ranqueado. Servem para proteger as contas e investigar fraude.</li>
+            <li><strong>Registros de acesso e segurança:</strong> endereço IP, navegador, tentativas de login e o IP de quem envia placar ranqueado, que apagamos depois de {{ config('ranked.ip_retention_days') }} dias. Servem para proteger as contas e investigar fraude.</li>
         </ul>
         <p>Não pedimos documento, telefone, localização nem dados de pagamento. Não vendemos seus dados e não usamos anúncios nem ferramentas de rastreamento.</p>
     </section>

@@ -17,6 +17,7 @@ class PrivacyPolicyTest extends TestCase
             ->assertSee('<title>Política de privacidade · ManaLeague</title>', false)
             ->assertSee('mailto:contato@manaleague.com.br', false)
             ->assertSee(route('account.delete'), false)
+            ->assertSee('apagamos depois de 90 dias')
             ->assertSeeInOrder(['Quem cuida dos seus dados', 'O que guardamos', 'O que outras pessoas veem', 'Serviços que usamos', 'Cookies', 'como excluir', 'Seus direitos']);
     }
 
