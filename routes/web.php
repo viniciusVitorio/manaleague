@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\DeckCardController;
@@ -69,6 +70,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/me/profile/photo', [AvatarController::class, 'update'])->middleware('throttle:10,1')->name('profiles.photo.update');
     Route::delete('/me/profile/photo', [AvatarController::class, 'destroy'])->middleware('throttle:10,1')->name('profiles.photo.destroy');
     Route::put('/me/password', [PasswordController::class, 'update'])->middleware('throttle:5,1')->name('password.change');
+    Route::get('/me/account/delete', [AccountController::class, 'confirm'])->name('account.delete');
+    Route::delete('/me/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('account.destroy');
     Route::patch('/me/preferences', [\App\Http\Controllers\PreferencesController::class, 'update'])->name('preferences.update');
     Route::patch('/me/preferences/theme', [\App\Http\Controllers\PreferencesController::class, 'toggleTheme'])->name('preferences.theme');
 

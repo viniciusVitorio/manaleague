@@ -12,7 +12,7 @@ class Authenticate extends BaseAuthenticate
     {
         $this->authenticate($request, $guards);
 
-        if (! $request->routeIs('verification.notice', 'verification.send', 'verification.verify', 'logout')
+        if (! $request->routeIs('verification.notice', 'verification.send', 'verification.verify', 'logout', 'account.delete', 'account.destroy')
             && $request->user()->email_verification_required
             && ! $request->user()->hasVerifiedEmail()) {
             if ($request->expectsJson() && $request->header(AsyncFormRedirects::HEADER) !== '1') {

@@ -18,6 +18,11 @@ class PlayerProfilePolicy
 
     public function view(User $user, PlayerProfile $profile): bool
     {
+        // Conta excluída: o perfil só existe para o histórico dos adversários.
+        if ($profile->removed_at !== null) {
+            return false;
+        }
+
         return $profile->account_user_id === $user->id
             || $profile->discoverable
             || $this->hasLink($user, $profile);
