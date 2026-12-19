@@ -91,6 +91,8 @@ Como organizar controller, service, model, migration e regra de negócio. Comple
   os torneios que ele organizou. Evento em andamento que só ele organiza bloqueia a exclusão. Placar já enviado continua
   valendo; convite e partida sem placar são cancelados. **Tabela nova com dado de pessoa, ou texto gravado com o nome dela
   (notificação, feed), precisa entrar nesse service e no `AccountDeletionTest`.**
+- **Política de privacidade:** `/privacidade` (`privacy.blade.php`) descreve o que o código faz. Mudou dado coletado, serviço de
+  terceiro, cookie, visibilidade ou exclusão? Atualize o texto e a data na mesma entrega.
 - **Link público do deck (ML-023):** o dono cria em `POST /me/decks/{deck}/share` (de novo = link novo, o anterior para de
   funcionar) e desativa em `DELETE`. `/d/{token}` abre o deck sem conta, como um amigo veria (sem edição, coleção nem .csv),
   e vale mesmo para deck privado: o link é uma escolha à parte da visibilidade para amigos. O token (40 hex) fica cifrado

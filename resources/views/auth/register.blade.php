@@ -13,6 +13,7 @@
         <label class="check-label"><input type="checkbox" name="email_updates" value="1" @checked(! session()->hasOldInput() || old('email_updates'))> Aceito receber e-mails do ManaLeague, como avisos, novidades e estatísticas de partidas.</label>
         <button class="btn btn-primary btn-block">Criar conta</button>
     </form>
+    <p class="auth-link">Veja como cuidamos dos seus dados na <a href="{{ route('privacy') }}">política de privacidade</a>.</p>
     <p class="auth-link">Já possui uma conta? <a href="{{ route('login') }}">Entrar</a></p>
 </div></div>
 @endsection

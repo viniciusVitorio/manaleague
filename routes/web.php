@@ -32,6 +32,7 @@ foreach (['competition', 'live', 'deck-tools', 'community', 'challenges', 'ranke
 }
 
 Route::view('/', 'welcome')->name('home');
+Route::view('/privacidade', 'privacy')->name('privacy');
 Route::get('/patch-notes', [PatchNoteController::class, 'index'])->name('patch-notes.index');
 Route::get('/t/{slug}', PublicArenaController::class)->middleware('throttle:60,1')->name('arena.public');
 // Deck compartilhado por link (ML-023): abre sem conta; token de 40 caracteres hexadecimais, link desconhecido = 404.
