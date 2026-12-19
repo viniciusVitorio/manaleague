@@ -96,6 +96,44 @@ resource "aws_route53_record" "dmarc" {
 }
 
 ############################################
+# Recebimento: contato@<dominio> encaminhado pelo ImprovMX (o destino fica no painel deles)
+#
+# So a raiz do dominio: o envio do site (SES) usa mail.<dominio> e DKIM e nao depende destes registros.
+# Foram criados fora do Terraform; os blocos import trazem os existentes para o estado no proximo apply.
+############################################
+
+locals {
+  contact_mx  = { "mx1.improvmx.com" = 10, "mx2.improvmx.com" = 20 }
+  contact_spf = "v=spf1 include:spf.improvmx.com ~all"
+}
+
+import {
+  to = aws_route53_record.contact_mx
+  id = "${aws_route53_zone.app.zone_id}_${var.domain_name}_MX"
+}
+
+resource "aws_route53_record" "contact_mx" {
+  zone_id = aws_route53_zone.app.zone_id
+  name    = var.domain_name
+  type    = "MX"
+  ttl     = 600
+  records = [for host, priority in local.contact_mx : "${priority} ${host}"]
+}
+
+import {
+  to = aws_route53_record.contact_spf
+  id = "${aws_route53_zone.app.zone_id}_${var.domain_name}_TXT"
+}
+
+resource "aws_route53_record" "contact_spf" {
+  zone_id = aws_route53_zone.app.zone_id
+  name    = var.domain_name
+  type    = "TXT"
+  ttl     = 600
+  records = [local.contact_spf]
+}
+
+############################################
 # IAM: credenciais temporarias para a EC2 (via IMDSv2)
 ############################################
 

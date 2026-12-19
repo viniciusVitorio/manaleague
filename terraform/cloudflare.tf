@@ -89,6 +89,25 @@ resource "cloudflare_dns_record" "dmarc" {
   ttl     = 600
 }
 
+# contato@<dominio> (ImprovMX): mesmos registros do Route 53, em ses.tf.
+resource "cloudflare_dns_record" "contact_mx" {
+  for_each = local.contact_mx
+  zone_id  = cloudflare_zone.app.id
+  name     = var.domain_name
+  type     = "MX"
+  content  = each.key
+  priority = each.value
+  ttl      = 600
+}
+
+resource "cloudflare_dns_record" "contact_spf" {
+  zone_id = cloudflare_zone.app.id
+  name    = var.domain_name
+  type    = "TXT"
+  content = "\"${local.contact_spf}\""
+  ttl     = 600
+}
+
 # ---------- TLS ----------
 
 # Full (strict): a Cloudflare so fala com a origem por HTTPS e exige certificado valido
