@@ -76,6 +76,6 @@
 <script src="{{ \App\Support\VersionedAsset::url('js/live-notify.js') }}" defer></script>
 @endif
 @endauth
-<footer class="footer">ManaLeague &middot; Decks, coleção, partidas, campeonatos e torneios de Magic.</footer>
+<footer class="footer">ManaLeague &middot; Decks, coleção, partidas, campeonatos e torneios de Magic. &middot; <a href="{{ route('privacy') }}">Privacidade</a></footer>
 </body>
 </html>

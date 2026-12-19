@@ -888,3 +888,15 @@ a.live-toast:hover{border-color:var(--ui-border-strong)}
 .crop-note:empty{display:none}
 .crop-note.is-error{color:var(--ui-danger)}
 @media(max-width:480px){.crop-dialog .ui-dialog-foot{flex-direction:column-reverse;align-items:stretch}.crop-dialog .ui-dialog-foot .ui-btn{justify-content:center}}
+
+/* ---------- Política de privacidade ---------- */
+.privacy-text{display:grid;gap:var(--s6);max-width:760px;padding:var(--s6)}
+.privacy-text h2{margin:0 0 var(--s2);font-size:1.05rem}
+.privacy-text p,.privacy-text ul{margin:0;color:var(--ui-fg-muted);font-size:.92rem;line-height:1.6}
+.privacy-text ul{display:grid;gap:var(--s2);padding-left:18px}
+.privacy-text ul+p{margin-top:var(--s3)}
+.privacy-text p+ul{margin-top:var(--s3)}
+.privacy-text strong{color:var(--ui-fg)}
+.privacy-text a,.footer a{color:var(--ui-fg-soft);text-decoration:underline;text-underline-offset:3px}
+.privacy-text section{scroll-margin-top:76px}
+@media(max-width:480px){.privacy-text{padding:var(--s4)}}
