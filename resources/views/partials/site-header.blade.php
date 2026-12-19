@@ -2,6 +2,7 @@
     $user = auth()->user();
     $pendingFriends = $user->playerProfile?->friendedBy()->wherePivot('status', 'pending')->count() ?? 0;
     $unreadNotifications = app(\App\Services\Community\NotificationService::class)->unreadCount($user);
+    $openReports = $user->isAdmin() ? \App\Models\ContentReport::query()->where('status', 'open')->count() : 0;
     $primary = [
         ['dashboard', 'Painel', 'layout-dashboard', 'dashboard'],
         ['tournaments.index', 'Eventos', 'trophy', 'tournaments.*|clubs.tournaments.*|matches.submissions.queue|tournaments.qr.*'],
@@ -54,6 +55,7 @@
                     <a class="ui-menu-item" href="{{ route('prizes.index') }}"><x-icon name="gift" />Meus prêmios</a>
                     <a class="ui-menu-item" href="{{ route('friends.index') }}"><x-icon name="users" />Amigos @if($pendingFriends)<span class="ui-count ui-count-inline" aria-label="{{ $pendingFriends }} {{ $pendingFriends === 1 ? 'pedido de amizade pendente' : 'pedidos de amizade pendentes' }}">{{ $pendingFriends }}</span>@endif</a>
                     @if(config('ranked.enabled') && $user->isAdmin())<a class="ui-menu-item" href="{{ route('ranked.admin') }}"><x-icon name="flag" />Moderação</a>@endif
+                    @if($user->isAdmin())<a class="ui-menu-item" href="{{ route('reports.index') }}"><x-icon name="alert" />Denúncias @if($openReports)<span class="ui-count ui-count-inline">{{ $openReports }}</span>@endif</a>@endif
                     <a class="ui-menu-item" href="{{ route('profiles.edit') }}#preferencias"><x-icon name="settings" />Preferências</a>
                     <div class="ui-menu-sep" role="separator"></div>
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="ui-menu-item"><x-icon name="log-out" />Sair</button></form>
@@ -74,6 +76,7 @@
             <a class="site-mobile-link" href="{{ route('profiles.index') }}"><x-icon name="user" />Meu perfil</a>
             <a class="site-mobile-link" href="{{ route('prizes.index') }}"><x-icon name="gift" />Meus prêmios</a>
             <a class="site-mobile-link" href="{{ route('friends.index') }}"><x-icon name="users" />Amigos @if($pendingFriends)<span class="ui-count ui-count-inline" aria-label="{{ $pendingFriends }} {{ $pendingFriends === 1 ? 'pedido de amizade pendente' : 'pedidos de amizade pendentes' }}">{{ $pendingFriends }}</span>@endif</a>
+            @if($user->isAdmin())<a class="site-mobile-link" href="{{ route('reports.index') }}"><x-icon name="alert" />Denúncias @if($openReports)<span class="ui-count ui-count-inline">{{ $openReports }}</span>@endif</a>@endif
             <form method="POST" action="{{ route('logout') }}">@csrf<button class="site-mobile-link"><x-icon name="log-out" />Sair</button></form>
         </div>
     </nav>

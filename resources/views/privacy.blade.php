@@ -18,6 +18,7 @@
             <li><strong>Conta:</strong> nome, e-mail e senha (guardada só em formato embaralhado, que não permite lê-la). Servem para você entrar e recuperar o acesso.</li>
             <li><strong>Perfil:</strong> apelido, nome de usuário, emoji, preferências e, se você enviar, sua foto. Removemos da foto os metadados, como a localização.</li>
             <li><strong>O que você cria e joga:</strong> decks, coleção, amizades, clubes, avisos, desafios, eventos, placares, conquistas e pontuação do Ranked. São o próprio funcionamento do ManaLeague.</li>
+            <li><strong>Denúncias e bloqueios:</strong> quem você bloqueou e as denúncias que enviou. Só a moderação vê as denúncias, e a pessoa denunciada ou bloqueada não é avisada. Servem para manter a comunidade segura.</li>
             <li><strong>Registros de acesso e segurança:</strong> endereço IP, navegador, tentativas de login e o IP de quem envia placar ranqueado, que apagamos depois de {{ config('ranked.ip_retention_days') }} dias. Servem para proteger as contas e investigar fraude.</li>
         </ul>
         <p>Não pedimos documento, telefone, localização nem dados de pagamento. Não vendemos seus dados e não usamos anúncios nem ferramentas de rastreamento.</p>
@@ -50,7 +51,7 @@
         <h2>Por quanto tempo, e como excluir</h2>
         <p>Guardamos seus dados enquanto a conta existir. Para excluir, abra <a href="{{ route('account.delete') }}">Editar perfil, Excluir conta</a> e confirme com a senha. É imediato e não tem volta.</p>
         <ul>
-            <li><strong>Apagamos</strong> e-mail, senha, foto, decks, coleção, amizades, conquistas, notificações e avisos em clubes.</li>
+            <li><strong>Apagamos</strong> e-mail, senha, foto, decks, coleção, amizades, conquistas, notificações, avisos em clubes, bloqueios e as denúncias sobre você. As denúncias que você fez ficam sem o seu nome.</li>
             <li><strong>Continuam sem o seu nome</strong> as partidas, os eventos, a pontuação do Ranked e as cópias das listas usadas em eventos, porque fazem parte do histórico dos outros jogadores. No lugar do nome aparece "Jogador removido".</li>
             <li><strong>Podem restar por mais tempo</strong> registros de segurança, cópias de segurança feitas antes da exclusão e textos antigos com um apelido que você já tinha trocado. Se encontrar algum, escreva para nós.</li>
         </ul>

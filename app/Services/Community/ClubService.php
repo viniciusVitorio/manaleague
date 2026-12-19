@@ -4,6 +4,7 @@ namespace App\Services\Community;
 
 use App\Models\Club;
 use App\Models\ClubPost;
+use App\Models\CommunityNotification;
 use App\Models\GameMatch;
 use App\Models\Tournament;
 use App\Models\User;
@@ -62,6 +63,13 @@ class ClubService
 
             return $post;
         });
+    }
+
+    /** Apaga o aviso e a cópia dele no sino dos membros. */
+    public function deletePost(ClubPost $post): void
+    {
+        CommunityNotification::query()->where('type', 'club.post')->where('event_key', 'like', "club:{$post->club_id}:post:{$post->id}:%")->delete();
+        $post->delete();
     }
 
     /**

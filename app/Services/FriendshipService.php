@@ -25,6 +25,19 @@ class FriendshipService
         return $user->friendProfiles()->whereKey($profile->id)->first()?->pivot?->status;
     }
 
+    /** Há bloqueio entre as duas contas, em qualquer sentido. */
+    public function isBlocked(User $user, PlayerProfile $profile): bool
+    {
+        return $profile->account_user_id !== null && $this->blockedAccounts($user)->contains($profile->account_user_id);
+    }
+
+    /** Contas que $user bloqueou ou que bloquearam $user. */
+    private function blockedAccounts(User $user): Collection
+    {
+        return DB::table('user_blocks')->where('blocker_id', $user->id)->pluck('blocked_id')
+            ->merge(DB::table('user_blocks')->where('blocked_id', $user->id)->pluck('blocker_id'));
+    }
+
     public function hasIncomingRequest(User $user, PlayerProfile $from): bool
     {
         $mine = $user->playerProfile()->first();
@@ -36,7 +49,7 @@ class FriendshipService
     /**
      * Envia pedido; se a outra pessoa ja tinha pedido, vira amizade direto.
      *
-     * @return 'self'|'no_account'|'already_friends'|'already_sent'|'limit'|'accepted'|'sent'
+     * @return 'self'|'no_account'|'blocked'|'already_friends'|'already_sent'|'limit'|'accepted'|'sent'
      */
     public function request(User $user, PlayerProfile $profile): string
     {
@@ -45,6 +58,9 @@ class FriendshipService
         }
         if (! $profile->account_user_id) {
             return 'no_account';
+        }
+        if ($this->isBlocked($user, $profile)) {
+            return 'blocked';
         }
 
         $current = $this->status($user, $profile);
@@ -128,6 +144,7 @@ class FriendshipService
         $incoming = $this->incoming($viewer)->pluck('id');
 
         return PlayerProfile::query()->whereIn('id', $this->friendIds($profile->account_user_id))->whereNotNull('account_user_id')
+            ->whereNotIn('account_user_id', $this->blockedAccounts($viewer))
             ->where(fn ($q) => $q->where('discoverable', true)->orWhereIn('id', $mine)->orWhere('id', $myProfileId))
             ->orderBy('nickname')->get()
             ->map(function (PlayerProfile $p) use ($mine, $myProfileId, $pending, $incoming) {
@@ -161,7 +178,7 @@ class FriendshipService
         $rows = DB::table('player_profile_user')->whereIn('user_id', $friendAccounts->keys())->where('status', self::ACCEPTED)
             ->whereNotIn('player_profile_id', $exclude)->get(['user_id', 'player_profile_id']);
         $candidates = PlayerProfile::query()->whereIn('id', $rows->pluck('player_profile_id')->unique())
-            ->whereNotNull('account_user_id')->where('discoverable', true)->get()->keyBy('id');
+            ->whereNotNull('account_user_id')->whereNotIn('account_user_id', $this->blockedAccounts($user))->where('discoverable', true)->get()->keyBy('id');
 
         return $rows->groupBy('player_profile_id')->filter(fn ($g, $id) => $candidates->has($id))
             ->map(fn ($g, $id) => ['profile' => $candidates[$id], 'mutual' => $g->map(fn ($r) => $friendAccounts[$r->user_id])->values()])
@@ -198,21 +215,20 @@ class FriendshipService
     {
         $term = trim($term);
         $code = PlayerProfile::normalizeFriendCode($term);
+        $hidden = $this->blockedAccounts($user)->push($user->id);
 
         $byCode = strlen($code) === 8
-            ? PlayerProfile::query()->where('friend_code', $code)->whereNotNull('account_user_id')->get()
+            ? PlayerProfile::query()->where('friend_code', $code)->whereNotNull('account_user_id')->whereNotIn('account_user_id', $hidden)->get()
             : collect();
 
         $byName = mb_strlen($term) >= 3
             ? PlayerProfile::query()
-                ->whereNotNull('account_user_id')
+                ->whereNotNull('account_user_id')->whereNotIn('account_user_id', $hidden)
                 ->where('discoverable', true)
                 ->whereLike('nickname', '%'.str_replace(['%', '_', '\\'], '', $term).'%')
                 ->orderBy('nickname')->limit(20)->get()
             : collect();
 
-        return $byCode->concat($byName)->unique('id')
-            ->reject(fn (PlayerProfile $profile) => $profile->account_user_id === $user->id)
-            ->values();
+        return $byCode->concat($byName)->unique('id')->values();
     }
 }

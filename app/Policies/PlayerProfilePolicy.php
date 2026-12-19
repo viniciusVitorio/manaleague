@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\PlayerProfile;
 use App\Models\User;
 use App\Services\FriendshipService;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Perfil como numa rede social: quem tem o link abre o perfil, a menos que a pessoa
@@ -23,6 +24,11 @@ class PlayerProfilePolicy
             return false;
         }
 
+        // Quem foi bloqueado não abre o perfil. Quem bloqueou abre, para poder denunciar ou desbloquear.
+        if ($this->blockedBy($user, $profile)) {
+            return false;
+        }
+
         return $profile->account_user_id === $user->id
             || $profile->discoverable
             || $this->hasLink($user, $profile);
@@ -33,9 +39,16 @@ class PlayerProfilePolicy
     {
         return $profile->account_user_id !== null
             && $profile->account_user_id !== $user->id
+            && ! $this->friendships->isBlocked($user, $profile)
             && ($profile->discoverable
                 || $this->friendships->hasIncomingRequest($user, $profile)
                 || $this->organizedTournamentWith($user, $profile));
+    }
+
+    private function blockedBy(User $user, PlayerProfile $profile): bool
+    {
+        return $profile->account_user_id !== null
+            && DB::table('user_blocks')->where('blocker_id', $profile->account_user_id)->where('blocked_id', $user->id)->exists();
     }
 
     private function hasLink(User $user, PlayerProfile $profile): bool

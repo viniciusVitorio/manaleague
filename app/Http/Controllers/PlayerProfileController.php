@@ -10,6 +10,7 @@ use App\Models\RatingTransaction;
 use App\Models\User;
 use App\Services\AchievementService;
 use App\Services\Decks\CollectionService;
+use App\Services\BlockService;
 use App\Services\FriendshipService;
 use App\Services\PlayerStatsService;
 use App\Services\PrizeService;
@@ -118,7 +119,7 @@ class PlayerProfileController extends Controller
         // Boosters a receber são assunto do dono: visitante nunca vê.
         $pendingPrizes = $isOwner ? app(PrizeService::class)->pendingCount($profile) : 0;
 
-        return view('players.show', compact('trophies', 'pendingPrizes', 'profile', 'summary', 'achievements', 'friendRequests', 'friendshipStatus', 'decks', 'showcase', 'friendsCount', 'showPreferredDeck', 'ranked', 'profileFriends', 'tradeBinder'));
+        return view('players.show', compact('trophies', 'pendingPrizes', 'profile', 'summary', 'achievements', 'friendRequests', 'friendshipStatus', 'decks', 'showcase', 'friendsCount', 'showPreferredDeck', 'ranked', 'profileFriends', 'tradeBinder') + ['hasBlocked' => app(BlockService::class)->hasBlocked($user, $profile)]);
     }
 
     /** Patente por formato (temporadas em andamento) + historico. Visivel para quem pode ver o perfil. */
