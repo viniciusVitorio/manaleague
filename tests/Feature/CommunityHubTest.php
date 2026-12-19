@@ -39,7 +39,9 @@ class CommunityHubTest extends TestCase
         $page = $this->actingAs($ana)->get('/feed')->assertOk()->assertSee('Comunidade')->assertSee('Bia entrou no clube Liga')
             ->assertSee('Ranking entre amigos')->assertSee('Mestre')->assertSee('1210')->assertDontSee('Zeca')->assertSee('Copa da Liga');
         $html = $page->getContent();
-        $this->assertLessThan(strpos($html, '640'), strpos($html, '1210')); // ordenado por ELO
+        // Ordenado por ELO. Com a tag: o hash dos arquivos no <head> pode conter "640" por acaso.
+        $this->assertStringContainsString('<strong class="num">640</strong>', $html);
+        $this->assertLessThan(strpos($html, '<strong class="num">640</strong>'), strpos($html, '<strong class="num">1210</strong>'));
         $this->get('/feed?tipo=tournament')->assertOk()->assertDontSee('Bia entrou no clube Liga');
         $this->get('/feed?tipo=club')->assertSee('Bia entrou no clube Liga');
         $this->get('/feed?tipo=xss')->assertOk()->assertSee('Bia entrou no clube Liga'); // filtro inválido = tudo
