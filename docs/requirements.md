@@ -28,7 +28,7 @@ Requisitos levantados antes da implementacao (fase de Requisitos do SSDLC). Cada
 | ID | Requisito | Controle | Evidencia |
 |---|---|---|---|
 | RS01 | Senhas nunca em texto claro e com complexidade minima | bcrypt (`hashed` cast), `Password::min(8)->letters()->numbers()` | `AuthenticationTest` |
-| RS02 | Forca bruta no login/cadastro limitada e registrada | `throttle:5,1`, log `auth.login_failed` | `routes/web.php`, `AuthController` |
+| RS02 | Forca bruta no login/cadastro limitada e registrada | `throttle:5,1`, log `auth.login_failed` (sem o e-mail, so um resumo com chave) | `routes/web.php`, `AuthController` |
 | RS03 | Organizador so le/altera os proprios torneios | `TournamentPolicy` em todas as acoes | `TournamentSecurityTest` |
 | RS04 | Recursos aninhados pertencem ao torneio da URL (anti-IDOR) | `abort_unless($match->tournament_id === ...)` | `TournamentSecurityTest` |
 | RS05 | Todo formulario protegido contra CSRF | middleware `VerifyCsrfToken` sem excecoes | `bootstrap/app.php` |

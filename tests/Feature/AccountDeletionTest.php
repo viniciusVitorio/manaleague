@@ -22,6 +22,7 @@ use App\Services\Ranked\RankedMatchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -242,6 +243,14 @@ class AccountDeletionTest extends TestCase
         $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
         $this->delete(route('account.destroy'), ['current_password' => 'Password123'])->assertRedirect(route('login'));
         $this->assertDatabaseMissing('users', ['email' => $ana->email]);
+    }
+
+    public function test_failed_login_log_never_has_the_email(): void
+    {
+        Log::spy();
+        $this->post(route('login'), ['email' => 'ana@example.com', 'password' => 'errada']);
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn ($event, $context) => $event === 'auth.login_failed'
+            && ! str_contains(json_encode($context), 'ana@example.com') && strlen($context['account']) === 16);
     }
 
     private function user(string $name): User
