@@ -344,10 +344,10 @@ class TournamentPodiumEmailTest extends TestCase
             ->assertDontSee('Salvar preferências')->assertDontSee('data-mute=', false);
     }
 
-    public function test_registration_saves_the_email_choice_checked_by_default(): void
+    public function test_registration_saves_the_email_choice_unchecked_by_default(): void
     {
         $this->get(route('register'))->assertOk()
-            ->assertSee('name="email_updates" value="1" checked', false)
+            ->assertSee('name="email_updates" value="1"', false)->assertDontSee('name="email_updates" value="1" checked', false)
             ->assertSee('Aceito receber e-mails do ManaLeague, como avisos, novidades e estatísticas de partidas.');
 
         $form = ['name' => 'Ana', 'password' => 'Secure123', 'password_confirmation' => 'Secure123'];
@@ -359,11 +359,14 @@ class TournamentPodiumEmailTest extends TestCase
         $this->assertDatabaseHas('notification_preferences', ['user_id' => User::where('email', 'bia@example.com')->value('id'), 'email_enabled' => false, 'enabled' => true]);
     }
 
-    public function test_registration_form_keeps_the_unchecked_email_choice_after_an_error(): void
+    public function test_registration_form_keeps_the_email_choice_after_an_error(): void
     {
-        $this->from(route('register'))->post('/register', ['name' => 'Ana', 'email' => 'nao-e-email', 'password' => 'Secure123', 'password_confirmation' => 'Secure123'])
-            ->assertSessionHasErrors('email');
+        $form = ['name' => 'Ana', 'email' => 'nao-e-email', 'password' => 'Secure123', 'password_confirmation' => 'Secure123'];
+        $this->from(route('register'))->post('/register', $form)->assertSessionHasErrors('email');
         $this->get(route('register'))->assertOk()->assertDontSee('name="email_updates" value="1" checked', false);
+
+        $this->from(route('register'))->post('/register', [...$form, 'email_updates' => '1'])->assertSessionHasErrors('email');
+        $this->get(route('register'))->assertOk()->assertSee('name="email_updates" value="1" checked', false);
     }
 
     /** Todos contra todos até o fim: liga, final e 3º lugar, sempre com vitória do jogador um. */
