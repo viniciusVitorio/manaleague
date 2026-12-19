@@ -85,6 +85,12 @@ Como organizar controller, service, model, migration e regra de negócio. Comple
   Ranked ou torneio ranqueado) mostra o ELO de cada jogador (antes → depois, Δ e a divisão), só para quem passa no `view`
   da `RankedMatch` (os dois jogadores e a moderação; o organizador do torneio não vê). Vem do lançamento `match` do
   ledger; se o formato já teve correção, de `RatingReplayService::worth` (o recálculo em ordem que a correção aplicou).
+- **Exclusão de conta:** tudo passa pelo `AccountDeletionService` (senha confirmada, imediata, sem volta). Os dados pessoais
+  são apagados; as linhas de `users` e `player_profiles` ficam anônimas ("Jogador removido", `account_user_id` nulo e
+  `removed_at`), porque partidas, tabelas e ELO dos adversários dependem delas. Nunca apague um `User` direto: levaria junto
+  os torneios que ele organizou. Evento em andamento que só ele organiza bloqueia a exclusão. Placar já enviado continua
+  valendo; convite e partida sem placar são cancelados. **Tabela nova com dado de pessoa, ou texto gravado com o nome dela
+  (notificação, feed), precisa entrar nesse service e no `AccountDeletionTest`.**
 - **Link público do deck (ML-023):** o dono cria em `POST /me/decks/{deck}/share` (de novo = link novo, o anterior para de
   funcionar) e desativa em `DELETE`. `/d/{token}` abre o deck sem conta, como um amigo veria (sem edição, coleção nem .csv),
   e vale mesmo para deck privado: o link é uma escolha à parte da visibilidade para amigos. O token (40 hex) fica cifrado

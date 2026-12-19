@@ -13,6 +13,7 @@
     <a href="#preferencias"><x-icon name="settings" />Preferências</a>
     <a href="#notificacoes"><x-icon name="bell" />Notificações</a>
     <a href="#senha"><x-icon name="lock" />Senha</a>
+    <a href="#conta"><x-icon name="trash" />Excluir conta</a>
 </nav>
 
 <div class="settings-main">
@@ -198,6 +199,17 @@
                 <button class="ui-btn ui-btn-outline">Alterar senha</button>
             </div>
         </form>
+    </section>
+
+    <section class="card settings-card" id="conta">
+        <div class="settings-card-body">
+            <h2>Excluir conta</h2>
+            <p class="settings-card-desc">Apaga seus dados pessoais, decks e coleção para sempre.</p>
+        </div>
+        <div class="settings-card-foot">
+            <p class="muted small-note">Antes de confirmar, você vê o que é apagado e o que continua.</p>
+            <a class="ui-btn ui-btn-outline settings-danger" href="{{ route('account.delete') }}"><x-icon name="trash" />Excluir conta</a>
+        </div>
     </section>
 </div>
 </div>

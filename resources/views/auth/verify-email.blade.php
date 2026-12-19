@@ -19,6 +19,6 @@
             <button type="submit" class="ui-btn ui-btn-ghost">Sair da conta</button>
         </form>
     </div>
-    <p class="muted small-note">Você precisa estar conectado à mesma conta ao abrir o link. Usou o endereço errado? Saia e crie uma conta com o e-mail correto.</p>
+    <p class="muted small-note">Você precisa estar conectado à mesma conta ao abrir o link. Usou o endereço errado? Saia e crie uma conta com o e-mail correto, ou <a href="{{ route('account.delete') }}">exclua esta conta</a>.</p>
 </section></div>
 @endsection

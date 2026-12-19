@@ -21,6 +21,7 @@ Requisitos levantados antes da implementacao (fase de Requisitos do SSDLC). Cada
 | RF13 | Decks com cartas reais (Scryfall): busca, importacao de lista, comandante, sideboard, curva de mana e avisos por formato. |
 | RF14 | Conquistas com progresso, data de desbloqueio e raridade. |
 | RF15 | E-mail automatico para 1o, 2o e 3o lugar ao encerrar o torneio, sem duplicar, com colocacao, vitorias e derrotas, partidas, taxa de vitoria, premios e link do resultado. |
+| RF16 | Exclusao de conta pelo proprio jogador, com senha: apaga os dados pessoais e deixa o historico dos adversarios como "Jogador removido". |
 
 ## Seguranca
 

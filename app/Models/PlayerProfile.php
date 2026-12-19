@@ -15,7 +15,7 @@ class PlayerProfile extends Model
 
     protected $fillable = ['user_id', 'account_user_id', 'nickname', 'avatar', 'preferred_deck_name', 'preferred_deck_colors', 'is_friend', 'discoverable', 'ranked_public'];
 
-    protected function casts(): array { return ['is_friend' => 'boolean', 'discoverable' => 'boolean', 'ranked_public' => 'boolean', 'ranked_suspended_until' => 'datetime', 'handle_changed_at' => 'datetime']; }
+    protected function casts(): array { return ['is_friend' => 'boolean', 'discoverable' => 'boolean', 'ranked_public' => 'boolean', 'ranked_suspended_until' => 'datetime', 'handle_changed_at' => 'datetime', 'removed_at' => 'datetime']; }
 
     /** Intervalo mínimo entre trocas de endereço e por quanto tempo o endereço antigo fica reservado (e redireciona). */
     public const HANDLE_COOLDOWN_DAYS = 30;

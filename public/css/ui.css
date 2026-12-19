@@ -442,6 +442,9 @@ form.is-submitting [data-async-busy] { opacity: .6; }
 .settings-fields-emoji .emoji-input{width:64px;height:41px;font-size:1.3rem}
 .settings-form{display:grid;gap:var(--s4);margin:0}
 .settings-actions{display:flex;justify-content:flex-end;gap:var(--s2)}
+.account-delete ul{display:grid;gap:var(--s2);margin:var(--s3) 0 0;padding-left:18px;color:var(--ui-fg-muted);font-size:.9rem}
+.account-delete strong{color:var(--ui-fg)}
+.account-delete-password{padding-top:0}
 .settings-danger,.settings-danger:hover{color:var(--ui-danger)}
 .settings-danger:hover{border-color:var(--ui-danger)}
 .settings-card select{width:100%}
