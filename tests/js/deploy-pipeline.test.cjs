@@ -71,3 +71,8 @@ test('Mailpit (e-mail preview) exists only in dev: behind a profile, local port,
   const daily = fs.readFileSync(path.join(root, '.github/workflows/daily-tasks.yml'), 'utf8');
   assert.doesNotMatch(daily, /--profile|COMPOSE_PROFILES/);
 });
+
+test('Daily tasks erase old ranked IPs: the privacy policy promises it', () => {
+  const daily = fs.readFileSync(path.join(root, '.github/workflows/daily-tasks.yml'), 'utf8');
+  assert.match(daily, /all\) commands="[^"]*\branked:prune\b[^"]*"/);
+});

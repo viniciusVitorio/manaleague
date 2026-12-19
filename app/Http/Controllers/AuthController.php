@@ -54,8 +54,9 @@ class AuthController extends Controller
     {
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            // Evidencia para deteccao de forca bruta; nunca registra a senha.
-            Log::warning('auth.login_failed', ['email' => $credentials['email'], 'ip' => $request->ip()]);
+            // Evidencia para deteccao de forca bruta: o resumo com chave agrupa as tentativas sem guardar o e-mail.
+            $account = substr(hash_hmac('sha256', mb_strtolower($credentials['email']), (string) config('app.key')), 0, 16);
+            Log::warning('auth.login_failed', ['account' => $account, 'ip' => $request->ip()]);
             return back()->withErrors(['email' => 'Credenciais invalidas.'])->onlyInput('email');
         }
         $request->session()->regenerate();

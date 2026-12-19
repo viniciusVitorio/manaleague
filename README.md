@@ -99,7 +99,7 @@ The pipeline in `.github/workflows/pipeline.yml` runs on every pull request to `
    - starts Compose with `--no-build`: no PHP extension or Composer compilation runs on EC2, and no new registry or secret is needed;
    - patch notes are synced.
 
-A second workflow, `.github/workflows/daily-tasks.yml`, runs the production routines every day at 06:00 (Brasília) and on demand (**Actions → Daily tasks → Run workflow**): it refreshes the ban list of each format the Pauper legality of every deck card and the tokens older deck cards create from Scryfall, confirms challenge scores left unanswered for 7 days, and retries podium e-mails that failed to send. The deploy also runs the card checks. The run fails, and GitHub notifies the team, when a task fails (for example, Scryfall does not answer).
+A second workflow, `.github/workflows/daily-tasks.yml`, runs the production routines every day at 06:00 (Brasília) and on demand (**Actions → Daily tasks → Run workflow**): it refreshes the ban list of each format the Pauper legality of every deck card and the tokens older deck cards create from Scryfall, confirms challenge scores left unanswered for 7 days, retries podium e-mails that failed to send, and erases the IPs of ranked scores older than 90 days. The deploy also runs the card checks. The run fails, and GitHub notifies the team, when a task fails (for example, Scryfall does not answer).
 
 Publishing, editing or deleting a GitHub Release only syncs the patch notes. It does not test or redeploy code. Each published release becomes a card in the Patch notes tab and a notification for every account ([docs/patch-notes.md](docs/patch-notes.md)).
 
