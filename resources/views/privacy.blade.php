@@ -10,7 +10,7 @@
 <article class="card privacy-text">
     <section>
         <h2>Quem cuida dos seus dados</h2>
-        <p>O ManaLeague é um projeto de fã, gratuito, mantido por Vinicius Vitorio, pessoa física e responsável pelo tratamento dos dados (controlador). Dúvidas e pedidos: <a href="mailto:{{ $email }}">{{ $email }}</a>.</p>
+        <p>O <strong>ManaLeague</strong> é um projeto de fã, gratuito. O responsável pelo tratamento dos dados (controlador) é Vinicius Vitorio, pessoa física. Fale com a gente: <a href="mailto:{{ $email }}">{{ $email }}</a>.</p>
     </section>
     <section>
         <h2>O que guardamos e para quê</h2>
