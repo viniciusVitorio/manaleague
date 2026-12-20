@@ -36,7 +36,7 @@ export SESSION_DRIVER=database CACHE_STORE=database QUEUE_CONNECTION=sync BROADC
 APP_KEY="base64:$(openssl rand -base64 32)"; export APP_KEY
 touch "$DB_DATABASE"
 (cd "$root" && php artisan migrate --force --quiet && php artisan db:seed --class=DemoSeeder --force)
-life=$(sqlite3 "$DB_DATABASE" "select '/tournaments/' || tournament_id || '/matches/' || id || '/life' from matches where status = 'pending' and player_two_id is not null order by id limit 1")
+life=$(sqlite3 "$DB_DATABASE" "select '/tournaments/' || m.tournament_id || '/matches/' || m.id || '/life' from matches m join players p on p.id in (m.player_one_id, m.player_two_id) where m.status = 'pending' and m.player_one_id is not null and m.player_two_id is not null and p.name = 'Chandra' order by m.id limit 1")
 [ -n "$life" ]
 (cd "$root/public" && exec php -S 127.0.0.1:8124 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) > "$work/php.log" 2>&1 & php_pid=$!
 site_ready() { curl -sf http://127.0.0.1:8124/login | grep -q 'name="_token"'; }

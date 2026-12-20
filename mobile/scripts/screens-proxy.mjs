@@ -7,7 +7,7 @@ const [port, target, sceneFile, logFile] = process.argv.slice(2);
 const upstream = new URL(target);
 if (!['localhost', '127.0.0.1'].includes(upstream.hostname)) throw new Error('O ambiente dos prints precisa ser local.');
 const host = `localhost:${port}`;
-const user = { email: 'demo@manaleague.test', password: 'manaleague123' };
+const user = { email: 'chandra@manaleague.test', password: 'manaleague123' };
 const jar = new Map();
 
 const cookies = () => [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
