@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Só o "M": a chama do logo do site é marca da Wizards e não pode ir para a App Store. -->
+  <rect width="512" height="512" fill="#09090b"/>
+  <g fill="#faf5ea">
+    <path id="h" d="M122 136 236 222q11 9 11 24v115l-32-31v-46q0-9-8-15l-52-47v136l-33 27Z"/>
+    <path d="M390 136 276 222q-11 9-11 24v115l32-31v-46q0-9 8-15l52-47v136l33 27Z"/>
+  </g>
+</svg>

@@ -9,6 +9,8 @@
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/life.css') }}">
     @include('partials.realtime')
+    @if(\App\Support\NativeApp::active())<script src="{{ \App\Support\VersionedAsset::url('js/native-app.js') }}" defer></script>@endif
+
     <script src="{{ \App\Support\VersionedAsset::url('js/life-core.js') }}" defer></script>
     <script src="{{ \App\Support\VersionedAsset::url('js/life-log.js') }}" defer></script>
     <script src="{{ \App\Support\VersionedAsset::url('js/life-counter.js') }}" defer></script>

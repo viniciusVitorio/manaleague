@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Sem conexão · ManaLeague</title>
+    <style>
+        html{color-scheme:dark}
+        body{margin:0;min-height:100dvh;display:grid;place-items:center;box-sizing:border-box;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));background:#09090b;color:#fafafa;font:16px/1.5 -apple-system,system-ui,sans-serif;text-align:center}
+        h1{margin:0 0 8px;font-size:1.4rem}
+        p{margin:0 0 24px;color:#a1a1aa}
+        button{min-height:48px;padding:0 24px;border:0;border-radius:8px;background:#fafafa;color:#18181b;font:600 1rem/1 inherit;font-family:inherit}
+        button:disabled{opacity:.6}
+    </style>
+    <script src="offline.js" defer></script>
+</head>
+<body>
+<main>
+    <h1>Não deu para abrir o ManaLeague</h1>
+    <p id="message" role="status">Verifique sua internet. Assim que ela voltar, o app abre sozinho.</p>
+    <button type="button" id="retry">Tentar de novo</button>
+</main>
+</body>
+</html>

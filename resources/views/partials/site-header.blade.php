@@ -38,6 +38,8 @@
         </nav>
 
         <div class="site-actions">
+            @if(\App\Support\NativeApp::active())<button type="button" class="ui-icon-btn" data-native-scan aria-label="Ler QR Code" title="Ler QR Code"><x-icon name="scan" /></button>@endif
+
             <a class="ui-icon-btn" data-bell href="{{ route('notifications.index') }}" @if(request()->routeIs('notifications.*')) aria-current="page" @endif aria-label="Notificações{{ $unreadNotifications ? ', '.$unreadNotifications.' não lidas' : '' }}">
                 <x-icon name="bell" />@if($unreadNotifications)<span class="ui-count" aria-hidden="true">{{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}</span>@endif
             </a>
