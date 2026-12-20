@@ -1,0 +1,18 @@
+{
+  "appId": "br.com.manaleague.app",
+  "appName": "ManaLeague",
+  "webDir": "www",
+  "server": {
+    "url": "https://manaleague.com.br",
+    "appStartPath": "dashboard",
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "appendUserAgent": "ManaLeagueApp/1",
+    "backgroundColor": "#09090b",
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 4000, "backgroundColor": "#09090b", "showSpinner": false }
+  }
+}

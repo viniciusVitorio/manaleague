@@ -1,0 +1,5 @@
+/node_modules
+# Recriados por "npx cap sync ios"
+/ios/App/App/public
+/ios/App/CapApp-SPM/symlinks
+/ios/DerivedData

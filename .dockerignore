@@ -2,6 +2,7 @@
 .github
 .env
 terraform
+mobile
 vendor
 node_modules
 bootstrap/cache/*.php
