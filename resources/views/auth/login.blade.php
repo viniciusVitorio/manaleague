@@ -5,7 +5,7 @@
     <h1>Acesse sua conta</h1>
     <p class="muted">Gerencie rodadas, resultados e a classificação da sua liga.</p>
     <form method="POST" action="{{ route('login') }}">@csrf
-        <label>E-mail<input type="email" name="email" value="{{ old('email') }}" required autofocus></label>
+        <label>E-mail<input type="email" name="email" value="{{ old('email') }}" required @unless(\App\Support\NativeApp::active()) autofocus @endunless></label>
         <label>Senha<input type="password" name="password" required></label>
         <label class="check-label"><input type="checkbox" name="remember" value="1" @checked(old('remember', \App\Support\NativeApp::active() && ! session()->hasOldInput()))> Manter conectado</label>
         <button class="btn btn-primary btn-block">Entrar</button>

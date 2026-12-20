@@ -200,6 +200,11 @@ As telas são geradas pelo Laravel, então não há um front-end para empacotar 
   sozinho. A tela sem conexão só cobre falha de rede.
 - Sem internet o app não mostra dados. O contador de vida já aberto continua funcionando.
 
+### Sem zoom na página dentro do app
+
+O iPhone dá zoom sozinho ao focar um campo com letra menor que 16px, e a tela fica cortada. No app a página usa `maximum-scale=1`, e o
+login não abre o teclado sozinho. O preço é perder o zoom com os dedos dentro do app; no navegador ele continua.
+
 ### Só iPhone, com iOS 16 ou mais novo
 
 O iOS 16 é o mínimo do Capacitor 9. O iPad roda o app em modo de compatibilidade.
