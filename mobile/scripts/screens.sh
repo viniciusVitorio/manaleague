@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Abre o app compilado no simulador e tira prints contra um ManaLeague de teste, nesta mesma máquina.
 # Nunca usa produção: o endereço é trocado só na cópia compilada. Roda no macOS (.github/workflows/ios.yml).
-# Uso: screens.sh <App.app> <pasta dos prints>
+# Uso: screens.sh <App.app> <pasta dos prints> <iPhone simulado, já ligando>
 set -euo pipefail
 
-app=$1 out=$2
+app=$1 out=$2 device=$3
 root=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 bundle=br.com.manaleague.app
 site=http://localhost:8123
 scene=$work/scene.json requests=$work/requests.log
-php_pid='' proxy_pid='' device=''
+php_pid='' proxy_pid=''
 mkdir -p "$out"
 : > "$requests"
 
@@ -18,7 +18,6 @@ cleanup() {
   cp "$requests" "$work"/*.log "$out/" 2>/dev/null || true
   [ -z "$proxy_pid" ] || kill "$proxy_pid" 2>/dev/null || true
   [ -z "$php_pid" ] || kill "$php_pid" 2>/dev/null || true
-  [ -z "$device" ] || xcrun simctl delete "$device" 2>/dev/null || true
 }
 trap cleanup EXIT
 
@@ -52,8 +51,7 @@ plutil -replace server.url -string "$site" -r "$app/capacitor.config.json"
 sed -i '' "s#https://manaleague.com.br#$site#" "$app/public/offline.js"
 plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$app/Info.plist"
 
-device=$(xcrun simctl create manaleague-prints 'iPhone 15')
-xcrun simctl bootstatus "$device" -b
+xcrun simctl bootstatus "$device" -b > "$work/boot.log" # a primeira vez leva alguns minutos
 xcrun simctl ui "$device" appearance dark
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
 xcrun simctl install "$device" "$app"
@@ -78,12 +76,13 @@ page() { # nome, endereço, com login?
 }
 
 page 02-login /login false
-# A resposta demora de propósito, para a tela de abertura aparecer no print.
+page 03-painel /dashboard true
+# A resposta demora de propósito: o print sai com a página pedida e a abertura ainda na tela.
+from=$(($(wc -l < "$requests") + 1))
 echo '{"path":"/login","auth":false,"hold":8000}' > "$scene"
 open_app 01-abertura
-sleep 2
+wait_for 'abertura' 60 page_ready /dashboard "$from"
 shot 01-abertura
-page 03-painel /dashboard true
 page 04-decks /me/decks true
 page 05-contador "$life" true
 

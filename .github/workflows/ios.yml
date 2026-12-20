@@ -32,6 +32,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      - name: Start the simulator
+        run: |
+          device=$(xcrun simctl create manaleague 'iPhone 15')
+          xcrun simctl boot "$device"
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
       - name: Install dependencies
         run: npm ci
       - name: Sync web files and plugins
@@ -50,7 +55,8 @@ jobs:
         working-directory: .
         run: composer install --prefer-dist --no-interaction --no-progress
       - name: Open the app and take screenshots
-        run: scripts/screens.sh ios/DerivedData/Build/Products/Debug-iphonesimulator/App.app "$RUNNER_TEMP/prints"
+        run: scripts/screens.sh ios/DerivedData/Build/Products/Debug-iphonesimulator/App.app "$RUNNER_TEMP/prints" "$DEVICE"
+        timeout-minutes: 12
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
