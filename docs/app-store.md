@@ -9,7 +9,7 @@ Situação em 19/12/2026: inscrição Individual paga, aguardando o e-mail de at
 
 | Item | Valor | Onde | Situação |
 |---|---|---|---|
-| Bundle ID | `br.com.manaleague.app` | `capacitor.config.json` e `project.pbxproj` | **aguarda confirmação do dono** |
+| Bundle ID | `br.com.manaleague.app` | `capacitor.config.json` e `project.pbxproj` | confirmado pelo dono em 19/12/2026 |
 | Nome no iPhone | ManaLeague | `Info.plist` | definido |
 | Nome na loja | ManaLeague | App Store Connect | só se sabe se está livre ao criar o app |
 | Versão | 1.0 | `MARKETING_VERSION` | definido |
@@ -18,8 +18,7 @@ Situação em 19/12/2026: inscrição Individual paga, aguardando o e-mail de at
 | Abertura | mesmo "M", centralizado | `Assets.xcassets/Splash` | definido |
 | Aparelhos | iPhone, iOS 16 ou mais novo | `project.pbxproj` | definido |
 
-O bundle ID ainda pode mudar: nada foi registrado na Apple. Ele fica definitivo ao registrar o App ID e enviar o primeiro build
-(passos 2 e 4 abaixo).
+O bundle ID ainda não foi registrado na Apple (passo 2 abaixo). Depois do primeiro build enviado, não pode mais ser trocado.
 
 ## Textos da loja (rascunho)
 
