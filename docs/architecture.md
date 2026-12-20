@@ -5,6 +5,7 @@
 | Componente | Responsabilidade |
 |---|---|
 | Browser | interface e envio de formularios com CSRF |
+| App iOS (Capacitor, `mobile/`) | abre o site em tela cheia e da acesso a vibracao e camera; arquitetura e diagramas em [ios-app.md](ios-app.md) |
 | Cloudflare (Free) | DNS, proxy reverso na borda, protecao DDoS, Free Managed Ruleset e rate limit das rotas de autenticacao |
 | Caddy | porta publica (80/443), TLS automatico (Let's Encrypt), IP real via `CF-Connecting-IP`, compressao, headers e proxy reverso para o WAF |
 | WAF: Nginx + ModSecurity v3 + OWASP CRS v4 | imagem oficial `owasp/modsecurity-crs` (tag LTS fixa, sem porta publicada): inspeciona toda requisicao com o **OWASP Core Rule Set**, serve o `public/` e passa so o `index.php` para o PHP-FPM |
