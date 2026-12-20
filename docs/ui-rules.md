@@ -30,6 +30,7 @@ lista e formulário de **Desafios** (`challenges/index`, `challenges/create`), *
 | Escolha por cartões (amigos com foto) e por chips (melhor de 1/3/5) | `<select>` para poucas opções |
 | Contador de vida: confete, canhões, balões e fogos na vitória, com duração longa (≈7s) | — |
 | Página do deck: na direita só a curva de mana (com o CMC médio no gráfico); no canto do topo, o menu "⋯" com Compartilhar, Exportar, Editar e Trocar capa, que abrem janela (`ui-dialog`); na lista, o botão "Adicionar cartas" abre uma janela com duas abas, buscar carta por carta ou colar uma lista | Coluna da direita com cinco cartões empilhados (buscar, importar, exportar, link, curva): "poluído" e num lugar estranho no computador |
+| Página do deck em dois modos: "Lista e edição" (abre por padrão) e "Cartas", com as imagens em pilhas por custo; no celular, duas pilhas por linha | Só a lista de nomes, sem ver as cartas do deck juntas |
 | Tocar (ou clicar) no nome de uma carta abre a janela da carta com a imagem grande; no computador a prévia ao passar o mouse continua | Prévia só no hover, que não existe no celular |
 | Telas de configuração (Editar perfil, Editar deck): menu de seções à esquerda + uma coluna de cartões `settings-card` com rodapé de ação (`settings-*` no `ui.css`) | Duas colunas de cartões com alturas desiguais no computador |
 | Aba Decks: lista na largura toda, "Novo deck" em janela, gerenciar cada deck no menu "⋯" do cartão; no celular cada deck é uma linha | Coluna lateral com o formulário de novo deck e quatro botões no rodapé de cada cartão |
