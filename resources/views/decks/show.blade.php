@@ -144,8 +144,16 @@
 
     <section class="card section-card">
         {{-- Cabeçalho da lista: à esquerda o título com a contagem embaixo; à direita as ações (a principal por último), centradas na altura do bloco. --}}
+        @if($summary['main'] || $summary['side'])
+        {{-- Sem JS: os dois modos ficam na página e a escolha troca qual aparece. --}}
+        <input type="radio" class="deck-view-input" name="deck-view" id="deck-view-list" data-async-keep checked>
+        <input type="radio" class="deck-view-input" name="deck-view" id="deck-view-cards" data-async-keep>
+        @endif
         <div class="section-heading deck-list-head"><h2>Cartas <span class="deck-list-count">{{ $summary['main'] }} no deck</span></h2>
             <div class="section-heading-side">
+                @if($summary['main'] || $summary['side'])
+                    <div class="deck-view-switch"><label for="deck-view-list">{{ $isOwner ? 'Lista e edição' : 'Lista' }}</label><label for="deck-view-cards">Cartas</label></div>
+                @endif
                 @if($hasCollection)
                     <form method="POST" action="{{ route('preferences.deck-ownership') }}" class="ownership-toggle">@csrf @method('PATCH')
                         <input type="hidden" name="show" value="{{ $showOwnership ? 0 : 1 }}">
@@ -156,6 +164,8 @@
                 @if($isOwner)<button type="button" class="ui-btn ui-btn-primary ui-btn-sm" data-dialog-open="deck-add"><x-icon name="plus" />Adicionar cartas</button>@endif
             </div>
         </div>
+        @if($summary['main'] || $summary['side'])@include('decks.partials.card-piles')@endif
+        <div class="deck-list-view">
         @if($isOwner && ($summary['main'] || $summary['side']))<p class="muted small-note drag-hint">Arraste as cartas entre o deck e o sideboard, ou use os botões ↓ side / ↑ deck.</p>@endif
         <div class="drop-zone" @if($isOwner) data-drop-board="main" data-drop-label="Deck" @endif>
         @forelse($summary['groups'] as $group => $cards)
@@ -190,6 +200,7 @@
                 @endforelse
             </div>
         @endif
+        </div>
     </section>
 </div>
 
