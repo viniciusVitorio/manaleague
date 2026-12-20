@@ -22,6 +22,13 @@ class NativeAppTest extends TestCase
             ->assertSee('native-app.js')->assertSee('viewport-fit=cover')->assertSee('data-native-scan')->assertSee('class="is-app"', false);
     }
 
+    public function test_app_does_not_open_the_keyboard_or_zoom_the_login_by_itself(): void
+    {
+        $this->get(route('login'))->assertOk()->assertSee('autofocus', false)->assertDontSee('maximum-scale');
+        // No iPhone, focar um campo com letra menor que 16px dá zoom e corta a tela.
+        $this->inApp()->get(route('login'))->assertOk()->assertDontSee('autofocus', false)->assertSee('maximum-scale=1');
+    }
+
     public function test_login_in_the_app_keeps_the_player_signed_in_by_default(): void
     {
         $checked = 'name="remember" value="1" checked';

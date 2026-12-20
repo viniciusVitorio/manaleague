@@ -102,7 +102,7 @@ The pipeline in `.github/workflows/pipeline.yml` runs on every pull request to `
 
 A second workflow, `.github/workflows/daily-tasks.yml`, runs the production routines every day at 06:00 (Brasília) and on demand (**Actions → Daily tasks → Run workflow**): it refreshes the ban list of each format the Pauper legality of every deck card and the tokens older deck cards create from Scryfall, confirms challenge scores left unanswered for 7 days, retries podium e-mails that failed to send, and erases the IPs of ranked scores older than 90 days. The deploy also runs the card checks. The run fails, and GitHub notifies the team, when a task fails (for example, Scryfall does not answer).
 
-A third workflow, `.github/workflows/ios.yml`, compiles the iOS app for the simulator on a macOS runner when `mobile/` changes. It does not sign or publish anything.
+A third workflow, `.github/workflows/ios.yml`, compiles the iOS app on a macOS runner when `mobile/` changes, opens it on the simulator against a throwaway site with demo data and keeps the screenshots for 7 days. It does not sign or publish anything.
 
 Publishing, editing or deleting a GitHub Release only syncs the patch notes. It does not test or redeploy code. Each published release becomes a card in the Patch notes tab and a notification for every account ([docs/patch-notes.md](docs/patch-notes.md)).
 
@@ -133,7 +133,7 @@ node --test tests/js/deploy-pipeline.test.cjs
 The docs are written in Portuguese.
 
 - **Architecture and modules:** [architecture.md](docs/architecture.md)
-- **iOS app:** [architecture, diagrams and how to build](docs/ios-app.md)
+- **iOS app:** [architecture, diagrams and how to build](docs/ios-app.md) and [App Store publishing](docs/app-store.md)
 - **Development rules:** [UI](docs/ui-rules.md) · [back end](docs/backend-rules.md) · [testing](docs/testing.md)
 - **Account verification:** [ML-102 flow and mail configuration](docs/email-verification.md)
 - **Ranked:** [ELO/PDL and rules](docs/ranked.md)

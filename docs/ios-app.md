@@ -11,8 +11,8 @@ Os diagramas fazem parte da entrega: mudou o app, atualize o diagrama junto.
 |---|---|
 | Projeto nativo, ícone, abertura e tela sem conexão | pronto, falta testar no aparelho |
 | Área segura, gesto de voltar, vibração e leitor de QR Code | pronto, falta testar no aparelho |
-| Compilação no GitHub (simulador, sem assinatura) | workflow escrito |
-| Assinatura, TestFlight e App Store | depende da conta na Apple Developer |
+| Compilação e prints no simulador, pelo GitHub | pronto |
+| Assinatura, TestFlight e App Store | depende da conta na Apple Developer; passo a passo em [app-store.md](app-store.md) |
 | Notificações push | depende da conta na Apple Developer |
 | Abrir links do site direto no app (Universal Links) | depende da conta na Apple Developer |
 
@@ -149,7 +149,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    pr["PR que muda mobile/"] --> sim["ios.yml no macOS<br/>compila para o simulador"]
+    pr["PR que muda mobile/"] --> sim["ios.yml no macOS<br/>compila e abre no simulador"]
     sim --> merge["merge na main"]
     merge -.-> assina["assinar com a conta Apple"]
     assina -.-> tf["TestFlight<br/>teste no iPhone"]
@@ -157,6 +157,27 @@ flowchart LR
 ```
 
 Linha tracejada: ainda não existe. O app só compila no macOS, por isso usamos os Macs do GitHub.
+
+### Prints no simulador
+
+Cada PR que muda `mobile/` abre o app compilado em um iPhone 15 simulado e guarda os prints por 7 dias, no arquivo `prints-simulador` da execução.
+
+```mermaid
+flowchart LR
+    subgraph mac["Mac do GitHub, sem usar produção"]
+        app["App no simulador<br/>endereço trocado na cópia"]
+        proxy["screens-proxy.mjs<br/>entra com o usuário de teste<br/>e escolhe a tela"]
+        site["ManaLeague de teste<br/>SQLite com dados de demonstração"]
+    end
+    prints["prints-simulador"]
+
+    app --> proxy --> site
+    app --> prints
+```
+
+- A execução falha se a página não abrir no app ou se a ponte nativa não responder nela.
+- Para o print sem internet, o script desliga o intermediário e espera o app cair sozinho na tela local.
+- O login não é digitado no simulador, e câmera, vibração e gesto só dá para testar no iPhone.
 
 ## Decisões
 
@@ -178,6 +199,11 @@ As telas são geradas pelo Laravel, então não há um front-end para empacotar 
 - Se o site responder com erro (por exemplo, 503 durante um deploy), o app mostra a página de erro do servidor, sem tentar de novo
   sozinho. A tela sem conexão só cobre falha de rede.
 - Sem internet o app não mostra dados. O contador de vida já aberto continua funcionando.
+
+### Sem zoom na página dentro do app
+
+O iPhone dá zoom sozinho ao focar um campo com letra menor que 16px, e a tela fica cortada. No app a página usa `maximum-scale=1`, e o
+login não abre o teclado sozinho. O preço é perder o zoom com os dedos dentro do app; no navegador ele continua.
 
 ### Só iPhone, com iOS 16 ou mais novo
 

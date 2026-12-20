@@ -4,7 +4,7 @@
 <html lang="pt-BR" data-theme="{{ $theme }}" @class(['is-app' => $inApp])>
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1{{ $inApp ? ', viewport-fit=cover' : '' }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1{{ $inApp ? ', viewport-fit=cover, maximum-scale=1' : '' }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'ManaLeague' }}</title>
     {{-- Prévia de link (WhatsApp, Telegram, redes): páginas podem definir $og = ['title' => ..., 'description' => ...]. --}}

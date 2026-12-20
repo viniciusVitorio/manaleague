@@ -1,6 +1,6 @@
 name: iOS app
 
-# Compila o app no simulador, sem assinatura: prova que o projeto nativo fecha. Não publica nada.
+# Compila o app sem assinatura e abre no simulador, contra um ManaLeague de teste, para tirar prints. Não publica nada.
 # Roda só quando o app muda, porque o projeto só compila no macOS.
 on:
   pull_request:
@@ -32,6 +32,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      - name: Start the simulator
+        run: |
+          device=$(xcrun simctl create manaleague 'iPhone 15')
+          xcrun simctl boot "$device"
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
       - name: Install dependencies
         run: npm ci
       - name: Sync web files and plugins
@@ -41,3 +46,21 @@ jobs:
           xcodebuild -version
           xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, intl, gd, exif
+          coverage: none
+      - name: Install the test site
+        working-directory: .
+        run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Open the app and take screenshots
+        run: scripts/screens.sh ios/DerivedData/Build/Products/Debug-iphonesimulator/App.app "$RUNNER_TEMP/prints" "$DEVICE"
+        timeout-minutes: 12
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: prints-simulador
+          path: ${{ runner.temp }}/prints
+          retention-days: 7
+          if-no-files-found: ignore
