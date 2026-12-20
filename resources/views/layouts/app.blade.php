@@ -1,9 +1,10 @@
 <!doctype html>
 @php($theme = \App\Support\Theme::current())
-<html lang="pt-BR" data-theme="{{ $theme }}">
+@php($inApp = \App\Support\NativeApp::active())
+<html lang="pt-BR" data-theme="{{ $theme }}" @class(['is-app' => $inApp])>
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1{{ $inApp ? ', viewport-fit=cover' : '' }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'ManaLeague' }}</title>
     {{-- Prévia de link (WhatsApp, Telegram, redes): páginas podem definir $og = ['title' => ..., 'description' => ...]. --}}
@@ -25,6 +26,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
     <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     <meta name="theme-color" content="{{ $theme === 'light' ? '#fafafa' : '#09090b' }}">
+    @if($inApp)<script src="{{ \App\Support\VersionedAsset::url('js/native-app.js') }}" defer></script>@endif
+
     <script src="{{ \App\Support\VersionedAsset::url('js/nav.js') }}" defer></script>
     <script src="{{ \App\Support\VersionedAsset::url('js/password-toggle.js') }}" defer></script>
     <script src="{{ \App\Support\VersionedAsset::url('js/release-notice.js') }}" defer></script>

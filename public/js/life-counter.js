@@ -298,7 +298,9 @@
         if (state.finished || p.out) return;
         act({ type: 'life', seat: i, d });
         showDelta(i, d);
-        if (navigator.vibrate) navigator.vibrate(8);
+        // No app a vibração é nativa: o iPhone não tem navigator.vibrate.
+        if (window.ManaNative) window.ManaNative.tap();
+        else if (navigator.vibrate) navigator.vibrate(8);
     }
 
     // Depois de qualquer mudança (deste ou de outro celular): tela, animações e avisos que dependem dela.

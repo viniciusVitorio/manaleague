@@ -918,3 +918,12 @@ a.live-toast:hover{border-color:var(--ui-border-strong)}
 .report-details{overflow-wrap:anywhere;white-space:pre-line}
 .report-actions{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .report-actions form{margin:0}
+
+/* Dentro do app (html.is-app): a página ocupa a tela toda, então desvia da Dynamic Island, dos cantos e da barra de baixo. */
+.is-app .site-header,.is-app .topbar{padding-top:env(safe-area-inset-top)}
+.is-app .site-mobile{max-height:calc(100dvh - 56px - env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)}
+.is-app body{padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left)}
+.is-app .deck-list-head{top:calc(57px + env(safe-area-inset-top))}
+.is-app .async-toasts{bottom:calc(var(--s4) + env(safe-area-inset-bottom))}
+.is-app .live-notice{bottom:calc(18px + env(safe-area-inset-bottom))}
+.is-app #release-notice{margin-top:env(safe-area-inset-top)}
