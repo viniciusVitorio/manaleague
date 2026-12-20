@@ -927,3 +927,38 @@ a.live-toast:hover{border-color:var(--ui-border-strong)}
 .is-app .async-toasts{bottom:calc(var(--s4) + env(safe-area-inset-bottom))}
 .is-app .live-notice{bottom:calc(18px + env(safe-area-inset-bottom))}
 .is-app #release-notice{margin-top:env(safe-area-inset-top)}
+
+/* ---------- Deck: cartas na mesa, em pilhas por custo ---------- */
+.deck-view-input{position:absolute;opacity:0;pointer-events:none}
+.deck-view-switch{display:inline-flex;border:1px solid var(--ui-border);border-radius:var(--ui-radius-sm);overflow:hidden}
+.deck-view-switch label{display:inline-flex;align-items:center;min-height:32px;margin:0;padding:0 12px;color:var(--ui-fg-muted);font-size:.84rem;font-weight:600;cursor:pointer}
+.deck-view-switch label:hover{color:var(--ui-fg)}
+section:has(>#deck-view-cards:checked) label[for=deck-view-cards],section:has(>#deck-view-list:checked) label[for=deck-view-list]{background:var(--ui-accent);color:var(--ui-fg)}
+section:has(>.deck-view-input:focus-visible) .deck-view-switch{outline:2px solid var(--ui-ring);outline-offset:2px}
+#deck-view-cards:checked~.deck-list-view,#deck-view-list:checked~.deck-piles{display:none}
+/* Com as cartas abertas, a mesa ocupa as duas colunas e a curva desce. */
+.deck-layout:has(#deck-view-cards:checked){grid-template-columns:minmax(0,1fr)}
+.deck-layout:has(#deck-view-cards:checked) .deck-sidebar{position:static}
+@media(min-width:781px){.deck-layout:has(#deck-view-cards:checked) .deck-sidebar .section-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 48px}.deck-layout:has(#deck-view-cards:checked) .curve-head{grid-column:1/-1}}
+.deck-piles{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:28px 18px;margin-top:20px}
+.deck-pile{min-width:0;break-inside:avoid}
+.deck-pile h3{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 12px;padding-bottom:6px;border-bottom:1px solid var(--ui-border-strong);color:var(--ui-fg);font-size:.95rem;font-weight:700}
+.deck-pile h3 span{font-size:1.4rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.deck-pile ol{margin:0;padding:0;list-style:none;container-type:inline-size}
+.deck-pile li{--card:calc(100cqi - 22px);position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start}
+/* A carta tem proporção 63×88; sobe tudo menos a faixa do nome (16% da largura). */
+.deck-pile li+li{margin-top:calc(var(--card)*-1.235)}
+.deck-pile-qty{padding-top:calc(var(--card)*.035);color:var(--ui-fg);font-size:1.05rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.deck-pile-card{display:block;width:100%;aspect-ratio:244/340;padding:0;border:0;border-radius:4.6%/3.3%;background:var(--ui-accent);overflow:hidden;cursor:pointer}
+html:not([data-theme="light"]) .deck-pile-card{box-shadow:0 0 0 1px var(--ui-border-strong)}
+.deck-pile-card img{display:block;width:100%;height:100%;object-fit:cover}
+.deck-pile-card:focus-visible{outline:3px solid var(--ui-ring);outline-offset:-3px}
+.deck-pile-card.is-text{padding:8px;border:1px solid var(--ui-border-strong);color:var(--ui-fg);font-size:.8rem;font-weight:600;cursor:default}
+.deck-pile-tag{position:absolute;top:calc(var(--card)*.03);right:4px;pointer-events:none}
+@media(max-width:780px){
+  /* Celular: duas pilhas por linha, cada uma encaixada onde houver espaço. Nada rola de lado. */
+  .deck-piles{display:block;columns:2;column-gap:14px}
+  .deck-pile{display:inline-block;width:100%;margin-bottom:24px}
+  .deck-list-head{flex-direction:column;align-items:stretch}
+  .deck-list-head .section-heading-side{flex-wrap:wrap;justify-content:space-between}
+}
