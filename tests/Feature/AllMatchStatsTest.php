@@ -86,6 +86,42 @@ class AllMatchStatsTest extends TestCase
         $this->actingAs($ana)->get(route('profiles.index'))->assertOk()->assertSee('Nenhum desafio casual confirmado ainda.');
     }
 
+    public function test_confirmed_commander_tables_count_as_challenges_and_share_the_recent_rating_feed(): void
+    {
+        [$ana, $bia] = $this->friends();
+        $cai = User::factory()->create();
+        $service = app(\App\Services\CasualPodService::class);
+        config(['ranked.enabled' => true]);
+        $this->travel(-2)->days();
+        $season = $this->season();
+        $match = app(RankedMatchService::class)->create($season, 'Pauper', $ana->playerProfile, $bia->playerProfile, 'challenge', 9002, 3);
+        app(RankedMatchService::class)->submit($match, $ana, 2, 1, (string) Str::uuid());
+        app(RankedMatchService::class)->confirm($match, $bia);
+        $this->travelBack();
+
+        $pod = $service->create($bia, 'Commander');
+        $service->join($pod, $ana);
+        $service->join($pod, $cai);
+        $service->start($pod, $bia);
+        $service->report($pod, $bia, [$bia->playerProfile->id => 1, $cai->playerProfile->id => 2, $ana->playerProfile->id => 3]);
+        $pending = $service->create($bia, 'Commander');
+        $service->join($pending, $ana);
+
+        $stats = app(PlayerStatsService::class)->for($ana->playerProfile);
+        $this->assertSame([2, 1, 1, 0], [$stats['played'], $stats['wins'], $stats['losses'], $stats['draws']]);
+        $this->assertSame(1, $stats['by_kind']['casual']['played']);
+        $this->assertSame([2, 1], [$stats['games_for'], $stats['games_against']]);
+        $this->assertDatabaseCount('rating_transactions', 2);
+
+        $this->actingAs($ana)->get(route('profiles.index'))->assertOk()
+            ->assertSeeInOrder(['Últimas variações', '3º lugar', 'Mesa Commander', 'Desafio casual · Sem variação de ELO', '2×1'], false)
+            ->assertSee(route('matches.detail', ['pod', $pod->id]), false)
+            ->assertDontSee(route('matches.detail', ['pod', $pending->id]), false);
+
+        config(['ranked.enabled' => false]);
+        $this->get(route('profiles.index'))->assertOk()->assertSee('Mesa Commander')->assertDontSee('ELO / PDL');
+    }
+
     private function casual(User $a, User $b, int $one, int $two): void
     {
         $service = app(ChallengeService::class);

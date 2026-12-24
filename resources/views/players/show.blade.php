@@ -133,7 +133,8 @@
                 <article class="card stat-card"><b>{{ $record['wins'] }}–{{ $record['losses'] }}@if($withDraws)–{{ $record['draws'] }}@endif</b><span>{{ $withDraws ? 'Vitórias / derrotas / empates' : 'Vitórias / derrotas' }}</span>
                     <div class="form-row"><ol class="form-dots" aria-label="Últimos resultados, do mais recente ao mais antigo">
                         @foreach($record['recent'] as $game)
-                            @php($gameTip = ['win' => 'Vitória', 'loss' => 'Derrota', 'draw' => 'Empate'][$game['result']].($game['bye'] ? ' por BYE' : ' '.$game['for'].'–'.$game['against']).' · '.\App\Services\PlayerStatsService::KIND_SINGULAR[$game['kind']].($game['date'] ? ' · '.$game['date']->timezone(config('app.timezone'))->format('d/m/Y') : ''))
+                            @php($resultLabel = isset($game['place']) ? $game['place'].'º lugar · '.$game['format'] : ['win' => 'Vitória', 'loss' => 'Derrota', 'draw' => 'Empate'][$game['result']].($game['bye'] ? ' por BYE' : ' '.$game['for'].'–'.$game['against']))
+                            @php($gameTip = $resultLabel.' · '.\App\Services\PlayerStatsService::KIND_SINGULAR[$game['kind']].($game['date'] ? ' · '.$game['date']->timezone(config('app.timezone'))->format('d/m/Y') : ''))
                             <li class="form-dot is-{{ $game['result'] }}" title="{{ $gameTip }}"><span class="sr-only">{{ $gameTip }}</span></li>
                         @endforeach
                     </ol><small class="form-hint" aria-hidden="true">← mais recente</small></div>
@@ -150,11 +151,14 @@
 
 
 
-@if($ranked)
+@php($activity = ($ranked['history'] ?? collect())->toBase()->map(fn ($tx) => ['date' => $tx->effective_at, 'transaction' => $tx])->concat($summary['recent_commander'])->sortByDesc('date')->take(8))
+@if($ranked || $activity->isNotEmpty())
 @push('head')<link rel="stylesheet" href="{{ \App\Support\VersionedAsset::url('css/ranked.css') }}">@endpush
+@endif
+@if($ranked)
 <section class="card section-card profile-ranked" id="ranque">
     <div class="section-heading"><div><span class="eyebrow">ELO / PDL</span><h2>Ranque</h2></div>@if($isOwner && $ranked['activeFormats']->isNotEmpty())<a class="btn btn-small btn-secondary" href="{{ route('challenges.create', ['ranked' => 1]) }}">Desafio ranqueado</a>@endif</div>
-    <div @class(['ranked-profile-layout', 'has-side' => $ranked['history']->isNotEmpty() || $ranked['snapshots']->isNotEmpty()])>
+    <div @class(['ranked-profile-layout', 'has-side' => $activity->isNotEmpty() || $ranked['snapshots']->isNotEmpty()])>
         <div class="ranked-profile-main">
             <div class="rank-cards">
             @forelse($ranked['ratings'] as $rating)
@@ -168,16 +172,9 @@
             @endif
             @include('ranked.partials.all-tiers', ['rating' => $ranked['ratings']->max('rating') ?? $ranked['start'], 'tiers' => $ranked['tiers']])
         </div>
-        @if($ranked['history']->isNotEmpty() || $ranked['snapshots']->isNotEmpty())
+        @if($activity->isNotEmpty() || $ranked['snapshots']->isNotEmpty())
         <div class="ranked-profile-side">
-            @if($ranked['history']->isNotEmpty())
-                <h3 class="achievement-category">Últimas variações</h3>
-                <div class="tx-list">
-                @foreach($ranked['history'] as $tx)
-                    <div class="tx-row"><span class="delta {{ $tx->delta >= 0 ? 'up' : 'down' }}">{{ $tx->delta >= 0 ? '+' : '' }}{{ $tx->delta }}</span><div>@if($tx->event_type === 'correction')<strong>Correção da moderação</strong><small>{{ $tx->note }}</small>@else<strong>@if($isOwner)<a href="{{ route('ranked.matches.show', $tx->ranked_match_id) }}">@endif{{ $tx->rankedMatch?->playerOne?->displayName() }} {{ $tx->rankedMatch?->score_one }}×{{ $tx->rankedMatch?->score_two }} {{ $tx->rankedMatch?->playerTwo?->displayName() }}@if($isOwner)</a>@endif</strong><small>{{ $tx->format }} · {{ $tx->rating_before }} → {{ $tx->rating_after }}</small>@endif</div><time datetime="{{ $tx->effective_at->toIso8601String() }}">{{ $tx->effective_at->timezone(config('app.timezone'))->format('d/m H:i') }}</time></div>
-                @endforeach
-                </div>
-            @endif
+            @include('players.partials.recent-activity')
             @if($ranked['snapshots']->isNotEmpty())
                 <h3 class="achievement-category">Temporadas encerradas</h3>
                 @foreach($ranked['snapshots'] as $snap)<p class="muted"><strong>{{ $snap->season->name }}</strong> · {{ $snap->format }}: {{ $snap->tier }} ({{ $snap->final_rating }})@if($snap->rank) · {{ $snap->rank }}º lugar @endif</p>@endforeach
@@ -185,6 +182,10 @@
         </div>
         @endif
     </div>
+</section>
+@elseif($activity->isNotEmpty())
+<section class="card section-card">
+    @include('players.partials.recent-activity')
 </section>
 @endif
 @include('players.partials.trophies')
