@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CasualMatch;
+use App\Models\CasualPod;
 use App\Models\GameMatch;
 use App\Models\PlayerProfile;
 use App\Models\RankedMatch;
@@ -11,9 +12,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Estatísticas do perfil. Soma toda partida 1v1 com resultado final: torneio (incluindo BYE),
- * desafio casual confirmado e Ranked confirmado. Ranked nascido de partida de torneio já entra
- * pelo torneio e não conta duas vezes. Mesas de Commander (pods) ficam de fora.
+ * Estatísticas do perfil: eventos, desafios e Ranked com resultado final, incluindo mesas Commander.
+ * Ranked nascido de partida de torneio já entra pelo torneio e não conta duas vezes.
  */
 class PlayerStatsService
 {
@@ -83,12 +83,14 @@ class PlayerStatsService
             }
         }
 
-        $results = collect($results)->concat($this->casualResults($profile))->concat($this->rankedResults($profile))
+        $commander = $this->tournamentPodResults($entries)->concat($this->casualPodResults($profile));
+        $results = collect($results)->concat($this->casualResults($profile))->concat($this->rankedResults($profile))->concat($commander)
             ->sortBy(fn (array $result) => $result['date']?->getTimestamp() ?? 0)->values();
         $overall = $this->aggregate($results);
         $tournaments = $entries->pluck('tournament')->filter()->unique('id');
 
         return $overall + [
+            'recent_commander' => $commander->sortByDesc('date')->take(8)->values(),
             'by_kind' => collect(self::KINDS)->map(fn (string $label, string $kind) => $this->aggregate($results->where('kind', $kind)))->all(),
             'tournaments' => $tournaments->sortByDesc('tournament_date')->values(),
             'decks' => collect($decks)->values(),
@@ -185,6 +187,44 @@ class PlayerStatsService
             ->sortBy(fn (array $result) => $result['date']?->getTimestamp() ?? 0)->values();
     }
 
+    private function tournamentPodResults(Collection $entries): Collection
+    {
+        $byTournament = $entries->groupBy('tournament_id');
+
+        return GameMatch::query()->whereIn('tournament_id', $byTournament->keys())
+            ->where('status', GameMatch::STATUS_FINISHED)->whereNotNull('pod_player_ids')->get()->toBase()
+            ->flatMap(function (GameMatch $match) use ($byTournament) {
+                $places = $match->pod_tiebreak_scores ?: ($match->pod_scores ?? []);
+
+                return $byTournament[$match->tournament_id]->toBase()->flatMap(function ($entry) use ($match, $places) {
+                    $place = (int) ($places[$entry->id] ?? 0);
+                    if ($place < 1 || ! in_array($entry->id, $match->pod_player_ids, true)) {
+                        return [];
+                    }
+
+                    return [$this->podResult('tournament', $match->played_at ?? $match->updated_at, $place, $match->id,
+                        $entry->tournament->format, $entry->tournament->name)];
+                });
+            });
+    }
+
+    private function casualPodResults(PlayerProfile $profile): Collection
+    {
+        return CasualPod::query()->where('status', 'confirmed')
+            ->whereHas('players', fn ($q) => $q->whereKey($profile->id))->get()->toBase()
+            ->flatMap(function (CasualPod $pod) use ($profile) {
+                $place = $pod->placeOf($profile->id);
+
+                return $place > 0 ? [$this->podResult('casual', $pod->confirmed_at ?? $pod->updated_at, $place, $pod->id,
+                    $pod->format, 'Desafio casual')] : [];
+            });
+    }
+
+    private function podResult(string $kind, Carbon $date, int $place, int $id, string $format, string $context): array
+    {
+        return $this->result($kind, $date, 0, 0) + compact('place', 'id', 'format', 'context');
+    }
+
     /** Desafios casuais com placar confirmado pelos dois. */
     private function casualResults(PlayerProfile $profile): Collection
     {
@@ -225,6 +265,15 @@ class PlayerStatsService
         return ['kind' => $kind, 'date' => $date, 'for' => (int) $for, 'against' => (int) $against, 'bye' => $bye] + $meta;
     }
 
+    private function outcome(array $result): string
+    {
+        if (isset($result['place'])) {
+            return $result['place'] === 1 ? 'win' : 'loss';
+        }
+
+        return match ($result['for'] <=> $result['against']) { 1 => 'win', -1 => 'loss', 0 => 'draw' };
+    }
+
     /** Recorde de uma lista de partidas em ordem cronológica. Empate quebra a sequência de vitórias. */
     public function aggregate(Collection $results): array
     {
@@ -233,21 +282,21 @@ class PlayerStatsService
         foreach ($results as $result) {
             $gamesFor += $result['for'];
             $gamesAgainst += $result['against'];
-            if ($result['for'] > $result['against']) {
+            $outcome = $this->outcome($result);
+            if ($outcome === 'win') {
                 $wins++;
                 $bestStreak = max($bestStreak, ++$streak);
             } else {
-                $result['for'] < $result['against'] ? $losses++ : $draws++;
+                $outcome === 'loss' ? $losses++ : $draws++;
                 $streak = 0;
             }
         }
 
         $played = $wins + $losses + $draws;
-        $outcome = fn (array $r) => $r['for'] > $r['against'] ? 'win' : ($r['for'] < $r['against'] ? 'loss' : 'draw');
 
         // Forma recente: as últimas partidas, da mais nova para a mais antiga.
         $recent = $results->reverse()->take(self::RECENT_FORM)->values()
-            ->map(fn (array $r) => ['result' => $outcome($r), 'for' => $r['for'], 'against' => $r['against'], 'kind' => $r['kind'], 'bye' => $r['bye'], 'date' => $r['date']])->all();
+            ->map(fn (array $r) => ['result' => $this->outcome($r)] + array_intersect_key($r, array_flip(['for', 'against', 'kind', 'bye', 'date', 'place', 'format'])))->all();
 
         return [
             'wins' => $wins, 'losses' => $losses, 'draws' => $draws, 'played' => $played,

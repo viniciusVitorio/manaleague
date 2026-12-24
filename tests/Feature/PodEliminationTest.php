@@ -196,10 +196,19 @@ class PodEliminationTest extends TestCase
         $this->assertDatabaseCount('rating_transactions', 0);
         foreach ($t->players()->with('profile')->get() as $p) {
             $stats = app(PlayerStatsService::class)->for($p->profile);
-            $this->assertSame(0, $stats['played'], 'Pods must not produce fake duel draws for any seat');
+            $played = in_array($p->id, $final->pod_player_ids, true) ? 2 : 1;
+            $this->assertSame($played, $stats['played']);
+            $this->assertSame($played, $stats['by_kind']['tournament']['played']);
+            $this->assertSame(0, $stats['draws']);
+            $this->assertSame([0, 0], [$stats['games_for'], $stats['games_against']]);
             $this->assertSame(1, $stats['facts']['tournaments_finished']);
             $this->assertSame((int) ($p->id === $final->pod_player_ids[0]), $stats['facts']['titles']);
         }
+        $winner = $t->players()->findOrFail($final->pod_player_ids[0])->profile->account_user_id;
+        $this->actingAs(User::findOrFail($winner))->get(route('profiles.index'))->assertOk()
+            ->assertSee('Mesa Commander')->assertSee($t->name.' · Sem variação de ELO')
+            ->assertSee(route('matches.detail', ['tournament', $final->id]), false);
+
         $this->assertDatabaseCount('prize_awards', 9);
         app(PrizeService::class)->sync($t->fresh());
         $this->assertDatabaseCount('prize_awards', 9);
