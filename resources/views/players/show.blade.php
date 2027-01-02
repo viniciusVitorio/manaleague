@@ -146,6 +146,10 @@
             @endif
         </div>
     @endforeach
+    @if($playTime['games'])
+        {{-- Só partidas jogadas no contador de vida têm tempo; quem só lança o placar não entra aqui. --}}
+        <p class="play-time muted"><span aria-hidden="true">⏱</span> <b>{{ \App\Services\PlayTimeService::label($playTime['seconds']) }}</b> no contador de vida · {{ $playTime['games'] }} {{ $playTime['games'] === 1 ? 'game' : 'games' }} · média {{ \App\Services\PlayTimeService::label($playTime['average']) }} · mais longo {{ \App\Services\PlayTimeService::label($playTime['longest']) }}</p>
+    @endif
 </section>
 
 
