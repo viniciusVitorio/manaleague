@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Deck;
-use App\Models\MatchLifeLog;
 use App\Models\PlayerProfile;
 use App\Models\ProfileAchievement;
 use App\Models\RatingTransaction;
@@ -195,21 +194,8 @@ class YearInReviewService
     /** Games e minutos registrados pelo contador de vida nas partidas do ano. */
     private function life(Collection $played): ?array
     {
-        $games = $seconds = 0;
-        $played->pluck('source')->filter()->groupBy(0)->each(function (Collection $sources, string $type) use (&$games, &$seconds) {
-            MatchLifeLog::query()->where('match_type', $type)->whereIn('match_id', $sources->pluck(1))->get()
-                ->each(function (MatchLifeLog $log) use (&$games, &$seconds) {
-                    foreach ($log->games ?? [] as $game) {
-                        $times = collect($game['points'] ?? [])->pluck(0)->concat(collect($game['out'] ?? [])->pluck(0));
-                        if ($times->isEmpty()) {
-                            continue;
-                        }
-                        $games++;
-                        $seconds += (int) $times->max();
-                    }
-                });
-        });
+        $time = app(PlayTimeService::class)->fromSources($played->pluck('source'));
 
-        return $games > 0 ? ['games' => $games, 'minutes' => (int) round($seconds / 60)] : null;
+        return $time['games'] > 0 ? ['games' => $time['games'], 'minutes' => (int) round($time['seconds'] / 60)] : null;
     }
 }

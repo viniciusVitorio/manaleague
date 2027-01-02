@@ -13,6 +13,7 @@ use App\Services\Decks\CollectionService;
 use App\Services\BlockService;
 use App\Services\FriendshipService;
 use App\Services\PlayerStatsService;
+use App\Services\PlayTimeService;
 use App\Services\PrizeService;
 use App\Services\Ranked\RankTierResolver;
 use App\Services\Ranked\SeasonService;
@@ -59,7 +60,7 @@ class PlayerProfileController extends Controller
         $trophies = app(PrizeService::class)->trophies($profile);
         $pendingPrizes = app(PrizeService::class)->pendingCount($profile);
 
-        return view('players.show', compact('trophies', 'pendingPrizes', 'profile', 'summary', 'achievements', 'friendRequests', 'friendshipStatus', 'decks', 'showcase', 'friendsCount', 'showPreferredDeck', 'ranked'));
+        return view('players.show', compact('trophies', 'pendingPrizes', 'profile', 'summary', 'achievements', 'friendRequests', 'friendshipStatus', 'decks', 'showcase', 'friendsCount', 'showPreferredDeck', 'ranked') + ['playTime' => app(PlayTimeService::class)->for($profile)]);
     }
 
     /**
@@ -119,7 +120,7 @@ class PlayerProfileController extends Controller
         // Boosters a receber são assunto do dono: visitante nunca vê.
         $pendingPrizes = $isOwner ? app(PrizeService::class)->pendingCount($profile) : 0;
 
-        return view('players.show', compact('trophies', 'pendingPrizes', 'profile', 'summary', 'achievements', 'friendRequests', 'friendshipStatus', 'decks', 'showcase', 'friendsCount', 'showPreferredDeck', 'ranked', 'profileFriends', 'tradeBinder') + ['hasBlocked' => app(BlockService::class)->hasBlocked($user, $profile)]);
+        return view('players.show', compact('trophies', 'pendingPrizes', 'profile', 'summary', 'achievements', 'friendRequests', 'friendshipStatus', 'decks', 'showcase', 'friendsCount', 'showPreferredDeck', 'ranked', 'profileFriends', 'tradeBinder') + ['playTime' => app(PlayTimeService::class)->for($profile), 'hasBlocked' => app(BlockService::class)->hasBlocked($user, $profile)]);
     }
 
     /** Patente por formato (temporadas em andamento) + historico. Visivel para quem pode ver o perfil. */

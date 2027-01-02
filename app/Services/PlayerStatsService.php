@@ -187,6 +187,12 @@ class PlayerStatsService
             ->sortBy(fn (array $result) => $result['date']?->getTimestamp() ?? 0)->values();
     }
 
+    /** Mesas Commander com resultado final (de torneio e casuais), com a partida de origem em 'source'. */
+    public function tableResultsFor(PlayerProfile $profile): Collection
+    {
+        return $this->tournamentPodResults($profile->entries()->with('tournament')->get())->concat($this->casualPodResults($profile))->values();
+    }
+
     private function tournamentPodResults(Collection $entries): Collection
     {
         $byTournament = $entries->groupBy('tournament_id');
@@ -203,7 +209,7 @@ class PlayerStatsService
                     }
 
                     return [$this->podResult('tournament', $match->played_at ?? $match->updated_at, $place, $match->id,
-                        $entry->tournament->format, $entry->tournament->name)];
+                        $entry->tournament->format, $entry->tournament->name) + ['source' => ['tournament', $match->id]]];
                 });
             });
     }
@@ -216,7 +222,7 @@ class PlayerStatsService
                 $place = $pod->placeOf($profile->id);
 
                 return $place > 0 ? [$this->podResult('casual', $pod->confirmed_at ?? $pod->updated_at, $place, $pod->id,
-                    $pod->format, 'Desafio casual')] : [];
+                    $pod->format, 'Desafio casual') + ['source' => ['pod', $pod->id]]] : [];
             });
     }
 

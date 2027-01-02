@@ -690,6 +690,8 @@ form.is-submitting [data-async-busy] { opacity: .6; }
 .stat-tab .count{color:var(--ui-fg-subtle);font-size:.74rem}
 .stat-tabs .stat-panel{display:none;margin-bottom:0}
 .stat-empty{grid-column:1/-1;margin:0}
+.play-time{margin:10px 0 0;font-size:.82rem}
+.play-time b{color:var(--ui-fg)}
 #stat-all:checked ~ .stat-tab-list label[for="stat-all"]{background:var(--ui-accent);border-color:var(--ui-border-strong);color:var(--ui-fg)}
 #stat-all:checked ~ .stat-panel[data-kind="all"]{display:grid}
 #stat-tournament:checked ~ .stat-tab-list label[for="stat-tournament"]{background:var(--ui-accent);border-color:var(--ui-border-strong);color:var(--ui-fg)}
